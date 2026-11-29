@@ -32,3 +32,16 @@ test_that("the VG log-likelihood tends to the gamma one when sigma tends to 0", 
   lg <- sum(dgamma(dx, shape = dt / nu, scale = theta * nu, log = TRUE))
   for (s in c(1e-6, 1e-12, 1e-50, 1e-100)) expect_equal(vg_loglik(dx, dt, theta, s, nu), lg, tolerance = 1e-8)
 })
+
+test_that("vg_mle reaches the gamma boundary quickly", {
+  skip_if_not_installed("DegradSim")
+  t <- DegradSim::inspection_times("regular", n = 50, tmax = 10)$time
+  set.seed(1)
+  x <- DegradSim::sim_gamma(t, a = 2, b = 3, n_traj = 50)
+  time <- system.time(expect_warning(f <- vg_mle(x), "sigma tends to 0"))[["elapsed"]]
+  expect_true(all(is.na(f)))
+  expect_lt(time, 20)
+  set.seed(1)
+  y <- DegradSim::sim_vg(t, theta = 0.5, sigma = 0.5, nu = 0.2, n_traj = 50)
+  expect_equal(vg_mle(y), c(theta = 0.5, sigma = 0.5, nu = 0.2), tolerance = 0.1)
+})

@@ -226,8 +226,10 @@ the current parameters.
 \item Update \eqn{\theta} and \eqn{\sigma^2}, then solve \eqn{q(a) = 0} and
 set \eqn{\nu = 1 / a}.
 \item Compute \eqn{\ell}. After at least 10 iterations, stop when the increase
-of \eqn{\ell} is at most \eqn{10^{-6} (|\ell| + 1)}, with at most 5000
-iterations.
+of \eqn{\ell} is at most \eqn{10^{-6} (|\ell| + 1)}, with at most 300
+iterations. When the maximum is on a boundary (\eqn{\sigma} or \eqn{\nu}
+tending to 0), the EM algorithm moves very slowly towards it: L-BFGS-B
+then finishes the maximization much faster.
 \item Finish with L-BFGS-B (see Start and end).
 }
 

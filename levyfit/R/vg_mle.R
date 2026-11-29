@@ -181,8 +181,10 @@
 #' 3. Update \eqn{\theta} and \eqn{\sigma^2}, then solve \eqn{q(a) = 0} and
 #'    set \eqn{\nu = 1 / a}.
 #' 4. Compute \eqn{\ell}. After at least 10 iterations, stop when the increase
-#'    of \eqn{\ell} is at most \eqn{10^{-6} (|\ell| + 1)}, with at most 5000
-#'    iterations.
+#'    of \eqn{\ell} is at most \eqn{10^{-6} (|\ell| + 1)}, with at most 300
+#'    iterations. When the maximum is on a boundary (\eqn{\sigma} or \eqn{\nu}
+#'    tending to 0), the EM algorithm moves very slowly towards it: L-BFGS-B
+#'    then finishes the maximization much faster.
 #' 5. Finish with L-BFGS-B (see Start and end).
 #'
 #' **Difference with Bee et al. (2018).** Their MCECM algorithm, which follows
@@ -367,7 +369,8 @@ vg_est <- function(x, t = NULL) {
   if (!is.finite(nu) || nu <= nu_min) nu <- mean(dt)
   ll <- vg_loglik(dx, dt, theta, sigma, nu)
 
-  for (it in 1:5000) {
+  # près d'une frontière (sigma ou nu vers 0), l'EM avance très lentement : L-BFGS-B prend le relais après 300 itérations
+  for (it in 1:300) {
     g <- gig_moments(dt / nu - 0.5, dx^2 / sigma^2, theta^2 / sigma^2 + 2 / nu)
     if (nu < nu_min) no_mle(brownian)
     if (!all(is.finite(unlist(g)))) no_mle(failure)
