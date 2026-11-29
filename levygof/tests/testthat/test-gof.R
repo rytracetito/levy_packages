@@ -276,3 +276,18 @@ test_that("progress follows the bootstrap without changing the results", {
   test_adequation(rgamma(30, 2), "HGP", test = c("KS", "VGE"), B = 5, progress = track)
   expect_equal(calls$done, seq_len(10))
 })
+
+test_that("a gamma bootstrap replication rounded to 0 is left out instead of stopping the test", {
+  set.seed(2)
+  dx <- rgamma(10000, 0.02, 1)
+  set.seed(1)
+  r <- test_adequation(dx, "HGP", "KS", B = 150)
+  expect_false(r$decision == "not computed")
+  expect_match(r$message, "bootstrap replication(s) left out", fixed = TRUE)
+  expect_true(is.finite(r$p.value))
+})
+
+test_that("HME1 and BE warn on many increments", {
+  set.seed(1)
+  expect_warning(test_adequation(rgamma(2001, 2), "HGP", "HME1", B = 1), "square of the number of increments")
+})

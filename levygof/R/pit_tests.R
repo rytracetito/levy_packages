@@ -195,18 +195,24 @@ gofgamma_test <- function(dx, test, B, alpha) {
   f <- gamma_stats[[test]]
   par <- gamma_par(dx)
   n <- length(dx)
-  y <- rep(0, B)
+  y <- rep(NA_real_, B)
   for (j in seq_len(B)) {
-    BS <- stats::rgamma(n, par[1], 1)
-    k <- gamma_par(BS)[1]
-    y[j] <- f(BS / (mean(BS) / k), k)
+    # avec une très petite forme, rgamma peut renvoyer exactement 0 : la réplication est alors écartée
+    y[j] <- tryCatch({
+      BS <- stats::rgamma(n, par[1], 1)
+      k <- gamma_par(BS)[1]
+      f(BS / (mean(BS) / k), k)
+    }, error = function(e) NA_real_)
     progress_tick()
   }
+  y <- y[!is.na(y)]
+  if (length(y) == 0) stop("all the bootstrap replications failed", call. = FALSE)
   Tn <- sort(y)
-  i <- floor((1 - alpha) * B)
-  cv <- if (i >= 1 && i < B) Tn[i] + (1 - alpha) * (Tn[i + 1] - Tn[i]) else NA_real_
+  i <- floor((1 - alpha) * length(y))
+  cv <- if (i >= 1 && i < length(y)) Tn[i] + (1 - alpha) * (Tn[i + 1] - Tn[i]) else NA_real_
   T_obs <- f(dx / par[2], par[1])
-  list(statistic = T_obs, cv = cv, Decision = T_obs > cv, p.value = mean(y >= T_obs))
+  list(statistic = T_obs, cv = cv, Decision = T_obs > cv, p.value = mean(y >= T_obs),
+       note = if (length(y) < B) paste(B - length(y), "bootstrap replication(s) left out (sample impossible to fit)") else NULL)
 }
 
 # Tests de la loi normale (Wiener) : statistiques des packages nortest, stats, tseries et fBasics,

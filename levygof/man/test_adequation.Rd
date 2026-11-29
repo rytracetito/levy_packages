@@ -78,6 +78,16 @@ the error message.
 
 The tests are described in \code{\link[=tests_disponibles]{tests_disponibles()}}. The bootstrap tests are
 random: use \code{\link[=set.seed]{set.seed()}} to reproduce a result.
+
+A bootstrap replication that cannot be computed is left out, and the p-value
+and the critical value use the other replications; the column \code{message}
+then gives their number. This happens for the gamma model when the shape of
+the increments is very small (for instance increments over a very short
+time step): the simulated sample can then contain values rounded to 0.
+
+The computing time of the tests HME1 and BE of the gamma model grows as the
+square of the number of increments: with more than 2000 increments a
+warning is given.
 }
 \examples{
 set.seed(1)

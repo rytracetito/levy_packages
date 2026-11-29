@@ -63,6 +63,16 @@
 #' The tests are described in [tests_disponibles()]. The bootstrap tests are
 #' random: use [set.seed()] to reproduce a result.
 #'
+#' A bootstrap replication that cannot be computed is left out, and the p-value
+#' and the critical value use the other replications; the column `message`
+#' then gives their number. This happens for the gamma model when the shape of
+#' the increments is very small (for instance increments over a very short
+#' time step): the simulated sample can then contain values rounded to 0.
+#'
+#' The computing time of the tests HME1 and BE of the gamma model grows as the
+#' square of the number of increments: with more than 2000 increments a
+#' warning is given.
+#'
 #' @inherit tests_disponibles references
 #'
 #' @seealso [gof.levy()] for a trajectory or several trajectories,
@@ -150,6 +160,10 @@ result_row <- function(test, stat, p, cv, reject, message) {
 }
 
 call_test <- function(dx, model, test, alpha, B) {
+  if (model == "HGP" && test %in% c("HME1", "BE") && length(dx) > 2000) {
+    warning("the computing time of the test ", test, " grows as the square of the number of increments: with ",
+            length(dx), " increments, each of the B + 1 evaluations can take minutes", call. = FALSE)
+  }
   switch(paste(model, test),
     "HGP HME1"             = ,
     "HGP BE"               = ,
