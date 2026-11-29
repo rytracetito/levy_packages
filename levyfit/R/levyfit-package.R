@@ -42,6 +42,13 @@
 #' * the increments themselves, given with the function
 #'   [increments_data()].
 #'
+#' When `x` is returned by a `DegradSim` simulation function (a matrix or a
+#' list), the exact increments kept by `DegradSim` are used instead of the
+#' differences of the levels. A very small increment can be rounded to 0 when
+#' computed as a difference of levels (see [increments_data()]), which would
+#' stop [gamma_mle()] and [ig_mle()]; this happens for instance with a gamma
+#' process observed over short durations.
+#'
 #' The trajectories are assumed independent and with the same distribution.
 #' The increments are computed within each trajectory and then pooled. The
 #' inspection times are assumed fixed in advance or independent of the process.

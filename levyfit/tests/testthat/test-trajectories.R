@@ -52,3 +52,18 @@ test_that("increments_data gives the increments directly, without loss of precis
   expect_error(increments_data(c(1, NA)), "dx")
   expect_error(increments_data(1:3, dt = c(1, 2)), "dt")
 })
+
+test_that("the exact increments of a DegradSim object are used", {
+  skip_if_not_installed("DegradSim")
+  set.seed(1)
+  x <- DegradSim::sim_gamma(DegradSim::inspection_times("decreasing", n = 50, n_traj = 50, tmax = 10), a = 2, b = 3)
+  d <- DegradSim::traj_df(x, increments = TRUE)
+  expect_true(any(unlist(lapply(split(d$X, d$id), diff)) <= 0))
+  d <- d[!is.na(d$dX), ]
+  expect_equal(gamma_mle(x), gamma_mle(increments_data(d$dX, d$dt)))
+  expect_equal(ig_mle(x), ig_mle(increments_data(d$dX, d$dt)))
+  y <- DegradSim::sim_gamma(DegradSim::inspection_times("regular", n = 20, tmax = 10)$time, a = 2, b = 3, n_traj = 5)
+  dy <- DegradSim::traj_df(y, increments = TRUE)
+  dy <- dy[!is.na(dy$dX), ]
+  expect_equal(wiener_mle(y), wiener_mle(increments_data(dy$dX, dy$dt)))
+})

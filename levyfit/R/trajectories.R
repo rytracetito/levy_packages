@@ -18,8 +18,10 @@ as_trajectories <- function(x, t) {
 increments <- function(x, t) {
   if (inherits(x, "levy_increments")) return(list(dt = x$dt, dx = x$dx))
   traj <- as_trajectories(x, t)
-  list(dt = unlist(lapply(traj, function(d) diff(d$t))),
-       dx = unlist(lapply(traj, function(d) diff(d$x))))
+  dt <- unlist(lapply(traj, function(d) diff(d$t)))
+  exact <- if (inherits(x, "DegradSim")) unlist(attr(x, "dx"))
+  if (length(exact) == length(dt)) return(list(dt = dt, dx = exact))
+  list(dt = dt, dx = unlist(lapply(traj, function(d) diff(d$x))))
 }
 
 #' Data given by their increments
