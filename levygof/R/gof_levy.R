@@ -60,6 +60,14 @@
 #'   decimal places, for instance drawn at random, give `digits`: the times
 #'   are then truncated to `digits` decimal places, with a warning. See the
 #'   section Resampling methods of [levyBridge::levyBridge-package].
+#' @param each `TRUE` (default) to test all the trajectories together and
+#'   also each trajectory separately; `FALSE` to test only all the
+#'   trajectories together, which is much faster when there are many
+#'   trajectories or slow tests. All the trajectories are tested together
+#'   only when their increments have the same time step (always with
+#'   `method = "ExtBridge"` or `"MultiBridge"`, not always with `"Bridge"`);
+#'   otherwise each trajectory is tested separately, with a warning when
+#'   `each = FALSE`.
 #'
 #' @return An object of class `"gof.levy"`, printed by `print()`: a list
 #'   with
@@ -221,6 +229,11 @@
 #' gof.levy(x, "HWP", B = 100)
 #' gof.levy(x, "InvGaus", B = 100)
 #'
+#' # 1b. Ten gamma trajectories: with each = FALSE, only all the trajectories
+#' #     together are tested, about ten times faster than with each = TRUE
+#' x10 <- DegradSim::sim_gamma(t, a = 2, b = 1, n_traj = 10)
+#' gof.levy(x10, "HGP", B = 100, each = FALSE)
+#'
 #' # 2. 400 irregular inspections, more and more frequent (a = 2, b = 1):
 #' #    estimation, bridge of the tested model, test. The true model is not
 #' #    rejected, the other models are.
@@ -331,10 +344,11 @@
 #' }
 #' @export
 gof.levy <- function(data, model, test = NULL, method = "Bridge", option = 1, alpha = 0.05, B = 200,
-                     digits = NULL) {
+                     digits = NULL, each = TRUE) {
   model <- model_name(model)
   test <- test_names(test, model)
   check_alpha_B(alpha, B)
+  if (!isTRUE(each) && !isFALSE(each)) stop("each must be TRUE or FALSE", call. = FALSE)
   method <- match.arg(method, c("Bridge", "ExtBridge", "MultiBridge"))
   if (!(identical(option, 1) || identical(option, 2) || identical(option, 1L) || identical(option, 2L))) {
     stop("option must be 1 or 2", call. = FALSE)
@@ -368,7 +382,7 @@ gof.levy <- function(data, model, test = NULL, method = "Bridge", option = 1, al
                  parameters = par, steps = vapply(pieces, `[[`, 0, "step"), bridge = bridge,
                  increments = do.call(rbind, lapply(seq_along(pieces), function(k)
                    data.frame(id = k, step = pieces[[k]]$step, dx = pieces[[k]]$dx))),
-                 results = run_tests(pieces, model, test, alpha, B, out_of_support)),
+                 results = run_tests(pieces, model, test, alpha, B, out_of_support, each)),
             class = "gof.levy")
 }
 
@@ -477,7 +491,7 @@ check_zero_increments <- function(dx, model, method) {
   }
 }
 
-run_tests <- function(pieces, model, test, alpha, B, out_of_support) {
+run_tests <- function(pieces, model, test, alpha, B, out_of_support, each = TRUE) {
   safe <- function(dx, group) {
     r <- tryCatch(test_adequation(dx, model, test, alpha, B), error = function(e) e)
     if (inherits(r, "error")) r <- do.call(rbind, lapply(test, function(nom) result_row(nom, NA_real_, NA_real_, NA_real_, NA, conditionMessage(r))))
@@ -486,8 +500,14 @@ run_tests <- function(pieces, model, test, alpha, B, out_of_support) {
   if (out_of_support) return(safe(pieces[[1]]$dx, "all"))
   steps <- vapply(pieces, `[[`, 0, "step")
   common <- all(abs(steps - steps[1]) <= 1e-8 * steps[1])
-  res <- lapply(seq_along(pieces), function(k) safe(pieces[[k]]$dx, as.character(k)))
-  if (length(pieces) > 1 && common) res <- c(list(safe(unlist(lapply(pieces, `[[`, "dx")), "all")), res)
+  pooled <- length(pieces) > 1 && common
+  if (!each && length(pieces) > 1 && !common) {
+    warning("the time steps of the trajectories differ, so that they cannot be tested together: ",
+            "each trajectory is tested separately (use method = \"ExtBridge\" or \"MultiBridge\" for a common step)",
+            call. = FALSE)
+  }
+  res <- if (each || !pooled) lapply(seq_along(pieces), function(k) safe(pieces[[k]]$dx, as.character(k)))
+  if (pooled) res <- c(list(safe(unlist(lapply(pieces, `[[`, "dx")), "all")), res)
   out <- do.call(rbind, res)
   rownames(out) <- NULL
   out

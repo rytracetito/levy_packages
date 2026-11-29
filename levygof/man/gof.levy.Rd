@@ -12,7 +12,8 @@ gof.levy(
   option = 1,
   alpha = 0.05,
   B = 200,
-  digits = NULL
+  digits = NULL,
+  each = TRUE
 )
 }
 \arguments{
@@ -80,6 +81,15 @@ decimal places of the times, between 0 and 6; for times with more
 decimal places, for instance drawn at random, give \code{digits}: the times
 are then truncated to \code{digits} decimal places, with a warning. See the
 section Resampling methods of \link[levyBridge:levyBridge-package]{levyBridge::levyBridge-package}.}
+
+\item{each}{\code{TRUE} (default) to test all the trajectories together and
+also each trajectory separately; \code{FALSE} to test only all the
+trajectories together, which is much faster when there are many
+trajectories or slow tests. All the trajectories are tested together
+only when their increments have the same time step (always with
+\code{method = "ExtBridge"} or \code{"MultiBridge"}, not always with \code{"Bridge"});
+otherwise each trajectory is tested separately, with a warning when
+\code{each = FALSE}.}
 }
 \value{
 An object of class \code{"gof.levy"}, printed by \code{print()}: a list
@@ -246,6 +256,11 @@ x <- DegradSim::sim_gamma(t, a = 2, b = 1)
 gof.levy(x, "HGP", B = 100)
 gof.levy(x, "HWP", B = 100)
 gof.levy(x, "InvGaus", B = 100)
+
+# 1b. Ten gamma trajectories: with each = FALSE, only all the trajectories
+#     together are tested, about ten times faster than with each = TRUE
+x10 <- DegradSim::sim_gamma(t, a = 2, b = 1, n_traj = 10)
+gof.levy(x10, "HGP", B = 100, each = FALSE)
 
 # 2. 400 irregular inspections, more and more frequent (a = 2, b = 1):
 #    estimation, bridge of the tested model, test. The true model is not

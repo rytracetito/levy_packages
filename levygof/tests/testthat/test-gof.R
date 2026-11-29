@@ -230,3 +230,19 @@ test_that("the VG tests use the Brownian limit when nu tends to 0", {
     expect_true(any(grepl("Brownian limit", capture.output(print(g)))))
   }
 })
+
+test_that("each = FALSE tests only all the trajectories together", {
+  skip_if_not_installed("DegradSim")
+  t <- DegradSim::inspection_times("regular", n = 30, tmax = 30)$time
+  set.seed(1)
+  x <- DegradSim::sim_gamma(t, a = 2, b = 1, n_traj = 4)
+  set.seed(2); a <- gof.levy(x, "HGP", test = c("KS", "AD"), B = 20)
+  set.seed(2); b <- gof.levy(x, "HGP", test = c("KS", "AD"), B = 20, each = FALSE)
+  expect_equal(unique(b$results$group), "all")
+  expect_equal(b$results$statistic, a$results$statistic[a$results$group == "all"])
+  expect_error(gof.levy(x, "HGP", test = "KS", each = NA), "each must be TRUE or FALSE")
+  y <- DegradSim::sim_gamma(DegradSim::inspection_times("random", n = c(15, 20, 25), n_traj = 3, tmax = 30), a = 2, b = 1)
+  expect_warning(r <- gof.levy(y, "HGP", test = "KS", B = 20, each = FALSE), "cannot be tested together")
+  expect_equal(unique(r$results$group), c("1", "2", "3"))
+  expect_equal(unique(gof.levy(y, "HGP", test = "KS", method = "ExtBridge", digits = 2, each = FALSE)$results$group), "all")
+})
