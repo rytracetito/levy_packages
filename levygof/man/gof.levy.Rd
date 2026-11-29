@@ -13,7 +13,8 @@ gof.levy(
   alpha = 0.05,
   B = 200,
   digits = NULL,
-  each = TRUE
+  each = TRUE,
+  progress = NULL
 )
 }
 \arguments{
@@ -90,6 +91,14 @@ only when their increments have the same time step (always with
 \code{method = "ExtBridge"} or \code{"MultiBridge"}, not always with \code{"Bridge"});
 otherwise each trajectory is tested separately, with a warning when
 \code{each = FALSE}.}
+
+\item{progress}{\code{NULL} (default), or a function \code{progress(done, total, test)}
+to follow a long computation. With irregular inspections it is first
+called once with \code{done = 0}, \code{total = NA} and \code{test = "bridges"}, before
+the bridges; it is then called after each bootstrap replication of all the
+tests, \code{done} replications out of \code{total}, \code{test} being the name of the
+test or tests in progress (see \code{\link[=test_adequation]{test_adequation()}}). The results do not
+depend on \code{progress}.}
 }
 \value{
 An object of class \code{"gof.levy"}, printed by \code{print()}: a list

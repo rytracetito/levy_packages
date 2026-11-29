@@ -17,6 +17,12 @@
 #' @param alpha Level of the tests, strictly between 0 and 1.
 #' @param B Number of bootstrap replications, for the tests whose p-value or
 #'   critical value is computed by parametric bootstrap.
+#' @param progress `NULL` (default), or a function `progress(done, total, test)`
+#'   called after each bootstrap replication, to follow a long computation:
+#'   `done` replications out of `total`, `test` being the name of the test or
+#'   tests in progress. The tests that share a bootstrap count `B`
+#'   replications together; the test BG counts for one step. The results do
+#'   not depend on `progress`.
 #'
 #' @return A data frame with one row per test and the columns:
 #'   * `test`: name of the test;
@@ -101,10 +107,12 @@
 #' test_adequation(Runuran::ur(gen, 100), "Meixner", test = c("KS", "AD"), B = 30)
 #' }
 #' @export
-test_adequation <- function(dx, model, test = NULL, alpha = 0.05, B = 200) {
+test_adequation <- function(dx, model, test = NULL, alpha = 0.05, B = 200, progress = NULL) {
   model <- model_name(model)
   test <- test_names(test, model)
   check_alpha_B(alpha, B)
+  check_progress(progress)
+  if (progress_start(progress, progress_units(model, test, B))) on.exit(progress_stop())
   if (!is.numeric(dx) || length(dx) < 3 || !all(is.finite(dx))) {
     stop("dx must contain at least 3 finite numeric increments", call. = FALSE)
   }
@@ -160,11 +168,50 @@ gof_ig_bg <- function(dx, B) {
     warning("the test BG compares all the pairs of increments: with ", length(dx),
             " increments it can take a very long time; use it with a few dozen increments", call. = FALSE)
   }
-  gofIG::test.BG(dx, B = B)
+  r <- gofIG::test.BG(dx, B = B)
+  progress_tick()
+  r
+}
+
+# Suivi de la progression : la fonction de l'utilisateur est appelée après chaque réplication bootstrap
+progress_state <- new.env()
+
+check_progress <- function(progress) {
+  if (!is.null(progress) && !is.function(progress)) stop("progress must be NULL or a function", call. = FALSE)
+}
+
+# un appel imbriqué (test_adequation appelée par gof.levy) garde le suivi déjà en place
+progress_start <- function(fn, total) {
+  if (is.null(fn) || !is.null(progress_state$fn)) return(FALSE)
+  progress_state$fn <- fn
+  progress_state$total <- total
+  progress_state$done <- 0
+  progress_state$label <- ""
+  TRUE
+}
+
+progress_stop <- function() progress_state$fn <- NULL
+
+progress_label <- function(label) progress_state$label <- label
+
+progress_tick <- function() {
+  if (is.null(progress_state$fn)) return(invisible(NULL))
+  progress_state$done <- progress_state$done + 1
+  progress_state$fn(progress_state$done, progress_state$total, progress_state$label)
+  invisible(NULL)
+}
+
+# nombre de pas d'une batterie de tests : B pour le bootstrap commun, B par test à bootstrap propre, 1 pour BG
+progress_units <- function(model, test, B) {
+  shared <- intersect(test, switch(model, HWP = names(normal_stats), InvGaus = names(ig_stats),
+                                   VG = names(pit_stats), Meixner = names(pit_stats), character(0)))
+  own <- setdiff(test, shared)
+  (if (length(shared)) B else 0) + sum(ifelse(own == "BG", 1, B))
 }
 
 # shared : résultat déjà calculé par le bootstrap commun du modèle, s'il y en a un
 one_test <- function(dx, model, test, alpha, B, shared = NULL) {
+  if (is.null(shared)) progress_label(test)
   r <- if (is.null(shared)) tryCatch(call_test(dx, model, test, alpha, B), error = function(e) e) else shared
   if (inherits(r, "error")) return(result_row(test, NA_real_, NA_real_, NA_real_, NA, conditionMessage(r)))
   stat <- as.numeric(if (!is.null(r$T.value)) r$T.value else r$statistic)[1]

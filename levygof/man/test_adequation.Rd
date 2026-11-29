@@ -4,7 +4,7 @@
 \alias{test_adequation}
 \title{Goodness-of-fit tests for an i.i.d. sample of increments}
 \usage{
-test_adequation(dx, model, test = NULL, alpha = 0.05, B = 200)
+test_adequation(dx, model, test = NULL, alpha = 0.05, B = 200, progress = NULL)
 }
 \arguments{
 \item{dx}{Numeric vector of at least 3 increments, all over the same time
@@ -22,6 +22,13 @@ model, see \code{\link[=tests_disponibles]{tests_disponibles()}}.}
 
 \item{B}{Number of bootstrap replications, for the tests whose p-value or
 critical value is computed by parametric bootstrap.}
+
+\item{progress}{\code{NULL} (default), or a function \code{progress(done, total, test)}
+called after each bootstrap replication, to follow a long computation:
+\code{done} replications out of \code{total}, \code{test} being the name of the test or
+tests in progress. The tests that share a bootstrap count \code{B}
+replications together; the test BG counts for one step. The results do
+not depend on \code{progress}.}
 }
 \value{
 A data frame with one row per test and the columns:

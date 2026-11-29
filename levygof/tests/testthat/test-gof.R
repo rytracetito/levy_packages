@@ -246,3 +246,33 @@ test_that("each = FALSE tests only all the trajectories together", {
   expect_equal(unique(r$results$group), c("1", "2", "3"))
   expect_equal(unique(gof.levy(y, "HGP", test = "KS", method = "ExtBridge", digits = 2, each = FALSE)$results$group), "all")
 })
+
+test_that("progress follows the bootstrap without changing the results", {
+  skip_if_not_installed("DegradSim")
+  t <- DegradSim::inspection_times("regular", n = 30, tmax = 30)$time
+  set.seed(1)
+  x <- DegradSim::sim_gamma(t, a = 2, b = 1, n_traj = 3)
+  calls <- NULL
+  track <- function(done, total, test) calls <<- rbind(calls, data.frame(done = done, total = total, test = test))
+  set.seed(2); a <- gof.levy(x, "HGP", test = c("KS", "AD"), B = 10, each = FALSE)
+  set.seed(2); b <- gof.levy(x, "HGP", test = c("KS", "AD"), B = 10, each = FALSE, progress = track)
+  expect_equal(a$results, b$results)
+  expect_equal(calls$done, seq_len(20))
+  expect_true(all(calls$total == 20))
+  expect_equal(unique(calls$test), c("KS", "AD"))
+  calls <- NULL
+  w <- DegradSim::sim_wiener(t, mu = 1, sigma = 0.5, n_traj = 3)
+  gof.levy(w, "HWP", test = c("AD", "SW"), B = 10, progress = track)
+  expect_equal(nrow(calls), 4 * 10)
+  expect_equal(max(calls$done), unique(calls$total))
+  expect_equal(unique(calls$test), "AD, SW")
+  calls <- NULL
+  y <- DegradSim::sim_gamma(DegradSim::inspection_times("decreasing", n = 20, tmax = 30), a = 2, b = 1)
+  gof.levy(y, "HGP", test = "KS", B = 5, method = "MultiBridge", progress = track)
+  expect_equal(calls$test[1], "bridges")
+  expect_equal(max(calls$done), 5)
+  expect_error(gof.levy(x, "HGP", test = "KS", progress = 1), "progress must be NULL or a function")
+  calls <- NULL
+  test_adequation(rgamma(30, 2), "HGP", test = c("KS", "VGE"), B = 5, progress = track)
+  expect_equal(calls$done, seq_len(10))
+})

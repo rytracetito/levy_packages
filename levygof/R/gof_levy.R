@@ -68,6 +68,13 @@
 #'   `method = "ExtBridge"` or `"MultiBridge"`, not always with `"Bridge"`);
 #'   otherwise each trajectory is tested separately, with a warning when
 #'   `each = FALSE`.
+#' @param progress `NULL` (default), or a function `progress(done, total, test)`
+#'   to follow a long computation. With irregular inspections it is first
+#'   called once with `done = 0`, `total = NA` and `test = "bridges"`, before
+#'   the bridges; it is then called after each bootstrap replication of all the
+#'   tests, `done` replications out of `total`, `test` being the name of the
+#'   test or tests in progress (see [test_adequation()]). The results do not
+#'   depend on `progress`.
 #'
 #' @return An object of class `"gof.levy"`, printed by `print()`: a list
 #'   with
@@ -344,11 +351,12 @@
 #' }
 #' @export
 gof.levy <- function(data, model, test = NULL, method = "Bridge", option = 1, alpha = 0.05, B = 200,
-                     digits = NULL, each = TRUE) {
+                     digits = NULL, each = TRUE, progress = NULL) {
   model <- model_name(model)
   test <- test_names(test, model)
   check_alpha_B(alpha, B)
   if (!isTRUE(each) && !isFALSE(each)) stop("each must be TRUE or FALSE", call. = FALSE)
+  check_progress(progress)
   method <- match.arg(method, c("Bridge", "ExtBridge", "MultiBridge"))
   if (!(identical(option, 1) || identical(option, 2) || identical(option, 1L) || identical(option, 2L))) {
     stop("option must be 1 or 2", call. = FALSE)
@@ -366,6 +374,7 @@ gof.levy <- function(data, model, test = NULL, method = "Bridge", option = 1, al
   } else if (regular) {
     pieces <- lapply(seq_along(traj), function(k) list(step = diff(traj[[k]]$t)[1], dx = dx_obs[[k]]))
   } else {
+    if (!is.null(progress)) progress(0, NA, "bridges")
     par <- estimate_parameters(traj, model, dx_obs)
     r <- bridge_trajectories(traj, model, par, method, option, digits, dx_obs)
     teq <- attr(r, "teq")
@@ -382,7 +391,7 @@ gof.levy <- function(data, model, test = NULL, method = "Bridge", option = 1, al
                  parameters = par, steps = vapply(pieces, `[[`, 0, "step"), bridge = bridge,
                  increments = do.call(rbind, lapply(seq_along(pieces), function(k)
                    data.frame(id = k, step = pieces[[k]]$step, dx = pieces[[k]]$dx))),
-                 results = run_tests(pieces, model, test, alpha, B, out_of_support, each)),
+                 results = run_tests(pieces, model, test, alpha, B, out_of_support, each, progress)),
             class = "gof.levy")
 }
 
@@ -491,7 +500,7 @@ check_zero_increments <- function(dx, model, method) {
   }
 }
 
-run_tests <- function(pieces, model, test, alpha, B, out_of_support, each = TRUE) {
+run_tests <- function(pieces, model, test, alpha, B, out_of_support, each = TRUE, progress = NULL) {
   safe <- function(dx, group) {
     r <- tryCatch(test_adequation(dx, model, test, alpha, B), error = function(e) e)
     if (inherits(r, "error")) r <- do.call(rbind, lapply(test, function(nom) result_row(nom, NA_real_, NA_real_, NA_real_, NA, conditionMessage(r))))
@@ -506,6 +515,8 @@ run_tests <- function(pieces, model, test, alpha, B, out_of_support, each = TRUE
             "each trajectory is tested separately (use method = \"ExtBridge\" or \"MultiBridge\" for a common step)",
             call. = FALSE)
   }
+  batteries <- (if (pooled) 1 else 0) + (if (each || !pooled) length(pieces) else 0)
+  if (progress_start(progress, batteries * progress_units(model, test, B))) on.exit(progress_stop())
   res <- if (each || !pooled) lapply(seq_along(pieces), function(k) safe(pieces[[k]]$dx, as.character(k)))
   if (pooled) res <- c(list(safe(unlist(lapply(pieces, `[[`, "dx")), "all")), res)
   out <- do.call(rbind, res)

@@ -165,8 +165,11 @@ boot_result <- function(T_obs, T_boot, alpha) {
 # simulation et une estimation par échantillon), ce qui ne change pas la loi de la p-valeur de chaque test.
 # T_boot : matrice avec une ligne par test et une colonne par échantillon
 boot_stats <- function(stats, B, one) {
-  matrix(vapply(seq_len(B), function(i) tryCatch(one(), error = function(e) rep(NA_real_, length(stats))),
-                numeric(length(stats))), nrow = length(stats))
+  matrix(vapply(seq_len(B), function(i) {
+    r <- tryCatch(one(), error = function(e) rep(NA_real_, length(stats)))
+    progress_tick()
+    r
+  }, numeric(length(stats))), nrow = length(stats))
 }
 
 # T_obs calculée test par test : une statistique impossible à calculer ne fait échouer que son test
@@ -197,6 +200,7 @@ gofgamma_test <- function(dx, test, B, alpha) {
     BS <- stats::rgamma(n, par[1], 1)
     k <- gamma_par(BS)[1]
     y[j] <- f(BS / (mean(BS) / k), k)
+    progress_tick()
   }
   Tn <- sort(y)
   i <- floor((1 - alpha) * B)
@@ -298,6 +302,7 @@ shared_tests <- function(dx, model, test, alpha, B) {
   groupe <- intersect(test, switch(model, HWP = names(normal_stats), InvGaus = names(ig_stats),
                                    VG = names(pit_stats), Meixner = names(pit_stats), character(0)))
   if (length(groupe) == 0) return(list())
+  progress_label(paste(groupe, collapse = ", "))
   r <- tryCatch(switch(model, HWP = boot_normal(dx, groupe, B, alpha), InvGaus = boot_ig(dx, groupe, B),
                        boot_pit(dx, model, groupe, B, alpha)), error = function(e) e)
   if (inherits(r, "error")) r <- stats::setNames(rep(list(r), length(groupe)), groupe)
@@ -311,7 +316,10 @@ gof_gamma_vge <- function(dx, B, alpha) {
   scale <- fit["scale", 1]
   stat <- function(y) abs(as.numeric(suppressWarnings(goft::gamma_test(y))$statistic))
   T_obs <- stat(dx)
-  T_boot <- vapply(seq_len(B), function(i) tryCatch(stat(stats::rgamma(length(dx), shape = shape, scale = scale)),
-                                                   error = function(e) NA_real_), 0)
+  T_boot <- vapply(seq_len(B), function(i) {
+    r <- tryCatch(stat(stats::rgamma(length(dx), shape = shape, scale = scale)), error = function(e) NA_real_)
+    progress_tick()
+    r
+  }, 0)
   boot_result(T_obs, T_boot, alpha)
 }
