@@ -111,7 +111,7 @@
 #'
 #' @seealso [wiener_mle()], [ig_mle()]
 #'
-#' @examples
+#' @examplesIf requireNamespace("DegradSim", quietly = TRUE)
 #' # 1. One trajectory inspected every time unit up to 50 (a = 2, b = 3)
 #' t <- DegradSim::inspection_times("regular", n = 50, tmax = 50)$time
 #' set.seed(1)

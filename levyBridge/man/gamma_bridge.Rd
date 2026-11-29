@@ -48,6 +48,7 @@ rounding), the bridge is constant.
 }
 
 \examples{
+\dontshow{if (requireNamespace("DegradSim", quietly = TRUE)) withAutoprint(\{ # examplesIf}
 # 1. One draw of X_2, given X_1 = 3 and X_4 = 6 (a = 2, b = 3)
 set.seed(1)
 gamma_bridge(t_A = 1, x_A = 3, t_B = 4, x_B = 6, t = 2, theta = c(a = 2, b = 3))
@@ -81,6 +82,7 @@ est <- levyfit::gamma_mle(x)
 est
 # Three draws at t = 1.5, between the inspections 1.2 and 2
 gamma_bridge(1.2, x[2, 2], 2, x[3, 2], 1.5, theta = est, n = 3)
+\dontshow{\}) # examplesIf}
 }
 \references{
 Grall-Maës, E. (2012). Use of the Kolmogorov-Smirnov test for gamma

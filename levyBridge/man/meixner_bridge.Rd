@@ -101,6 +101,7 @@ stay exact, but the probability of acceptance can be lower.
 }
 
 \examples{
+\dontshow{if (requireNamespace("DegradSim", quietly = TRUE)) withAutoprint(\{ # examplesIf}
 # 1. One draw of X_2, given X_1 = 3 and X_4 = 6 (a = 1, b = 0.3, d = 1.5, m = 0.2)
 set.seed(1)
 meixner_bridge(t_A = 1, x_A = 3, t_B = 4, x_B = 6, t = 2,
@@ -145,6 +146,7 @@ x <- DegradSim::sim_meixner(plan, a = 1, b = 0.3, d = 1.5, m = 0.2)
 est <- levyfit::meixner_mle(x)
 est
 meixner_bridge(0, 0, 2, 1, 1, theta = est, n = 3)
+\dontshow{\}) # examplesIf}
 }
 \references{
 Devroye, L. (1986). \emph{Non-Uniform Random Variate Generation}. Springer.

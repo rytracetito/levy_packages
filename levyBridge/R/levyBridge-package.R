@@ -195,7 +195,7 @@
 #' the modelling of financial information. *Stochastic Processes and their
 #' Applications*, 121(4), 856-884.
 #'
-#' @examples
+#' @examplesIf requireNamespace("DegradSim", quietly = TRUE)
 #' # 1. The bridge: draws of X_2 given X_1 = 3 and X_4 = 6 (gamma, a = 2, b = 3)
 #' set.seed(1)
 #' gamma_bridge(t_A = 1, x_A = 3, t_B = 4, x_B = 6, t = 2, theta = c(a = 2, b = 3), n = 5)

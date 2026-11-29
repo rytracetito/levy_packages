@@ -80,6 +80,7 @@ Leydold, 2014).
 }
 
 \examples{
+\dontshow{if (requireNamespace("DegradSim", quietly = TRUE)) withAutoprint(\{ # examplesIf}
 # 1. One draw of X_2, given X_1 = 3 and X_4 = 6 (theta = 0.5, sigma = 1.5, nu = 2)
 set.seed(1)
 vg_bridge(t_A = 1, x_A = 3, t_B = 4, x_B = 6, t = 2,
@@ -115,6 +116,7 @@ x <- DegradSim::sim_vg(plan, theta = 0.5, sigma = 1.5, nu = 2)
 est <- levyfit::vg_mle(x)
 est
 vg_bridge(0, 0, 2, 1, 1, theta = est, n = 3)
+\dontshow{\}) # examplesIf}
 }
 \references{
 Hörmann, W. and Leydold, J. (2014). Generating generalized inverse

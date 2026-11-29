@@ -33,6 +33,7 @@ inspection times and the values resampled on the regular grid by a
 resampling function, with \code{ggplot2}.
 }
 \examples{
+\dontshow{if (requireNamespace("DegradSim", quietly = TRUE)) withAutoprint(\{ # examplesIf}
 t <- c(0, 1.2, 2, 3.8, 5.5, 7.1, 10.4, 12.9, 15.3, 18.7, 22.5)
 set.seed(1)
 x <- DegradSim::sim_gamma(t, a = 2, b = 3)
@@ -54,6 +55,7 @@ plot_bridge(gamma_resampling(xs, theta = c(a = 2, b = 3)), trajectory = 1:3)
 # Each panel with its own axes
 plot_bridge(gamma_resampling(xs, theta = c(a = 2, b = 3)), trajectory = 1:3,
             same_scale = FALSE)
+\dontshow{\}) # examplesIf}
 }
 \seealso{
 \link{levyBridge-package}

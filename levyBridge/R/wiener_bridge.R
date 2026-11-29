@@ -33,7 +33,7 @@
 #' * [wiener_resampling()]: resampling of trajectories on a regular grid;
 #' * [gamma_bridge()], [ig_bridge()], [vg_bridge()], [meixner_bridge()]: the bridges of the other processes.
 #'
-#' @examples
+#' @examplesIf requireNamespace("DegradSim", quietly = TRUE)
 #' # 1. One draw of X_2, given X_1 = 3 and X_4 = 6 (mu = 0.5, sigma = 1.5)
 #' set.seed(1)
 #' wiener_bridge(t_A = 1, x_A = 3, t_B = 4, x_B = 6, t = 2, theta = c(mu = 0.5, sigma = 1.5))
@@ -85,7 +85,7 @@ wiener_bridge <- function(t_A, x_A, t_B, x_B, t, theta, n = 1) {
 #' @seealso [wiener_bridge()] for the distribution of the bridge,
 #'   [levyBridge-package] for the grids and the algorithm, [plot_bridge()].
 #'
-#' @examples
+#' @examplesIf requireNamespace("DegradSim", quietly = TRUE)
 #' # 1. One trajectory observed at 11 irregular times (mu = 0.5, sigma = 1.5)
 #' t <- c(0, 1.2, 2, 3.8, 5.5, 7.1, 10.4, 12.9, 15.3, 18.7, 22.5)
 #' set.seed(1)

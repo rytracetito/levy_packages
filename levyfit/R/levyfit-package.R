@@ -189,7 +189,7 @@
 #'
 #' The references of each method are given in the help page of each function.
 #'
-#' @examples
+#' @examplesIf requireNamespace("DegradSim", quietly = TRUE)
 #' # 1. Inspection times: 10 trajectories inspected more and more often
 #' plan <- DegradSim::inspection_times("decreasing", n = 20, n_traj = 10, tmax = 100)
 #'

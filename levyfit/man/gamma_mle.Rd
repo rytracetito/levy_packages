@@ -118,6 +118,7 @@ it does not depend on this choice.
 }
 
 \examples{
+\dontshow{if (requireNamespace("DegradSim", quietly = TRUE)) withAutoprint(\{ # examplesIf}
 # 1. One trajectory inspected every time unit up to 50 (a = 2, b = 3)
 t <- DegradSim::inspection_times("regular", n = 50, tmax = 50)$time
 set.seed(1)
@@ -160,6 +161,7 @@ gamma_mle(increments_data(rgamma(50, shape = 2 * dt, rate = 3), dt))
 
 # All the ratios dx/dt are equal: the MLE does not exist (warning, NA estimates)
 gamma_mle(c(0, 1, 2, 3), c(0, 1, 2, 3))
+\dontshow{\}) # examplesIf}
 }
 \references{
 Kahle, W., Mercier, S. and Paroissin, C. (2016). \emph{Degradation Processes in

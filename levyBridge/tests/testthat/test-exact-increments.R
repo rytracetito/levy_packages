@@ -22,6 +22,7 @@ test_that("an attribute dx that does not match the levels is ignored", {
 })
 
 test_that("the results do not change when the exact increments equal the differences of the levels", {
+  skip_if_not_installed("DegradSim")
   set.seed(3)
   x <- DegradSim::sim_gamma(list(c(0, 1.3, 2, 4.4, 6), c(0, 2.5, 3, 7)), a = 2, b = 3)
   y <- x

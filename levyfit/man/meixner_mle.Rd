@@ -250,6 +250,7 @@ Hessian used by the other models.
 }
 
 \examples{
+\dontshow{if (requireNamespace("DegradSim", quietly = TRUE)) withAutoprint(\{ # examplesIf}
 # 1. One trajectory with 5000 inspections up to 500 (step 0.1)
 #    (a = 1, b = 0.3, d = 1.5, m = 0.2)
 t <- DegradSim::inspection_times("regular", n = 5000, tmax = 500)$time
@@ -298,6 +299,7 @@ meixner_mle(liste)
 d <- DegradSim::traj_df(x, increments = TRUE)
 d <- d[!is.na(d$dX), ]
 meixner_mle(increments_data(d$dX, d$dt))
+\dontshow{\}) # examplesIf}
 }
 \references{
 Grigoletto, M. and Provasi, C. (2008). Simulation and estimation of the

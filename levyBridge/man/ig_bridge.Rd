@@ -61,6 +61,7 @@ and Webber (2003, sections 3.3 and 3.4).
 }
 
 \examples{
+\dontshow{if (requireNamespace("DegradSim", quietly = TRUE)) withAutoprint(\{ # examplesIf}
 # 1. One draw of X_2, given X_1 = 3 and X_4 = 6 (mu = 1, eta = 3)
 set.seed(1)
 ig_bridge(t_A = 1, x_A = 3, t_B = 4, x_B = 6, t = 2, theta = c(mu = 1, eta = 3))
@@ -89,6 +90,7 @@ t <- c(0, 1.2, 2, 3.8, 5.5, 7.1, 10.4, 12.9, 15.3, 18.7, 22.5)
 x <- DegradSim::sim_ig(t, mu = 1, eta = 3)
 est <- levyfit::ig_mle(x)
 ig_bridge(1.2, x[2, 2], 2, x[3, 2], 1.5, theta = est, n = 3)
+\dontshow{\}) # examplesIf}
 }
 \references{
 Michael, J. R., Schucany, W. R. and Haas, R. W. (1976). Generating random

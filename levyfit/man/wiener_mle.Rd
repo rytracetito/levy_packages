@@ -113,6 +113,7 @@ downwards. The function also returns its unbiased version
 }
 
 \examples{
+\dontshow{if (requireNamespace("DegradSim", quietly = TRUE)) withAutoprint(\{ # examplesIf}
 # 1. One trajectory inspected every time unit up to 50 (mu = 0.5, sigma2 = 2.25)
 t <- DegradSim::inspection_times("regular", n = 50, tmax = 50)$time
 set.seed(1)
@@ -156,6 +157,7 @@ wiener_mle(increments_data(rnorm(50, 0.5 * dt, 1.5 * sqrt(dt)), dt))
 
 # All the ratios dx/dt are equal: the MLE does not exist (warning, NA estimates)
 wiener_mle(c(0, 1, 2, 3), c(0, 1, 2, 3))
+\dontshow{\}) # examplesIf}
 }
 \references{
 Kahle, W., Mercier, S. and Paroissin, C. (2016). \emph{Degradation Processes in

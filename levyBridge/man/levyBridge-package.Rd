@@ -215,6 +215,7 @@ resampling to make it reproducible.
 }
 
 \examples{
+\dontshow{if (requireNamespace("DegradSim", quietly = TRUE)) withAutoprint(\{ # examplesIf}
 # 1. The bridge: draws of X_2 given X_1 = 3 and X_4 = 6 (gamma, a = 2, b = 3)
 set.seed(1)
 gamma_bridge(t_A = 1, x_A = 3, t_B = 4, x_B = 6, t = 2, theta = c(a = 2, b = 3), n = 5)
@@ -253,6 +254,7 @@ plot_bridge(gamma_resampling(xs, theta, method = "MultiBridge"), trajectory = 1:
 r2 <- gamma_resampling(xs, theta, method = "MultiBridge", option = 2)
 sapply(r2, function(d) max(d$t))
 plot_bridge(r2, trajectory = 1:3)
+\dontshow{\}) # examplesIf}
 }
 \references{
 Grall-Maës, E. (2012). Use of the Kolmogorov-Smirnov test for gamma

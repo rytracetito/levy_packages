@@ -58,6 +58,7 @@ with \code{\link[=vg_bridge]{vg_bridge()}} between the known levels around it. T
 resampling algorithm are described in \link{levyBridge-package}.
 }
 \examples{
+\dontshow{if (requireNamespace("DegradSim", quietly = TRUE)) withAutoprint(\{ # examplesIf}
 # 1. One trajectory observed at 11 irregular times (theta = 0.5, sigma = 1.5, nu = 2)
 t <- c(0, 1.2, 2, 3.8, 5.5, 7.1, 10.4, 12.9, 15.3, 18.7, 22.5)
 set.seed(1)
@@ -154,6 +155,7 @@ r8b <- vg_resampling(x8, theta8, method = "MultiBridge", option = 2)
 attr(r8b, "teq")
 sapply(r8b, function(d) max(d$t))
 plot_bridge(r8b, trajectory = 1:4)
+\dontshow{\}) # examplesIf}
 }
 \seealso{
 \code{\link[=vg_bridge]{vg_bridge()}} for the distribution of the bridge,

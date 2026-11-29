@@ -52,6 +52,7 @@ depend on the drift \eqn{\mu}.
 }
 
 \examples{
+\dontshow{if (requireNamespace("DegradSim", quietly = TRUE)) withAutoprint(\{ # examplesIf}
 # 1. One draw of X_2, given X_1 = 3 and X_4 = 6 (mu = 0.5, sigma = 1.5)
 set.seed(1)
 wiener_bridge(t_A = 1, x_A = 3, t_B = 4, x_B = 6, t = 2, theta = c(mu = 0.5, sigma = 1.5))
@@ -78,6 +79,7 @@ x <- DegradSim::sim_wiener(t, mu = 0.5, sigma = 1.5)
 est <- levyfit::wiener_mle(x)
 theta <- c(mu = est[["mu"]], sigma = sqrt(est[["sigma2"]]))
 wiener_bridge(1.2, x[2, 2], 2, x[3, 2], 1.5, theta = theta, n = 3)
+\dontshow{\}) # examplesIf}
 }
 \seealso{
 \itemize{

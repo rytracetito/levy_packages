@@ -22,7 +22,7 @@
 #'
 #' @seealso [levyBridge-package]
 #'
-#' @examples
+#' @examplesIf requireNamespace("DegradSim", quietly = TRUE)
 #' t <- c(0, 1.2, 2, 3.8, 5.5, 7.1, 10.4, 12.9, 15.3, 18.7, 22.5)
 #' set.seed(1)
 #' x <- DegradSim::sim_gamma(t, a = 2, b = 3)
