@@ -58,7 +58,9 @@ The attributes \code{model}, \code{parameters} and \code{method} are those of th
 underlying process; the attribute \code{maintenance} gives \code{effect}, \code{rho},
 \code{tau} and \code{scheme}; the attribute \code{underlying} gives, for each
 trajectory, the data frame (\code{t}, \code{X}) of the underlying process at the
-inspection and maintenance times. \code{\link[=traj_df]{traj_df()}} keeps the column
+inspection and maintenance times; the attribute \code{dx} (method \code{"RWA"})
+gives, for each trajectory, the exact increments of \eqn{Y} between two
+consecutive observations (see the section Exact simulation). \code{\link[=traj_df]{traj_df()}} keeps the column
 \code{position}, and \code{\link[=plot_traj]{plot_traj()}} draws the maintenance times and the jumps.
 }
 \description{
@@ -125,6 +127,13 @@ computed from \eqn{X} with the formulas of the section Model: a single
 trajectory of \eqn{X} is needed for each trajectory of \eqn{Y}. The values
 of \eqn{Y} at the observed times have therefore exactly the distribution of
 the model.
+
+The increments of \eqn{Y} between two consecutive observations are also
+computed exactly, as sums of the increments drawn for \eqn{X}, and not as
+differences of levels: a very small increment (gamma process with a small
+shape, for instance) is kept as drawn instead of being rounded to 0. They
+are stored in the attribute \code{dx} and given by \code{traj_df(y, increments = TRUE)}. With \code{method = "Bridge"}, the levels are drawn directly and the
+increments are differences of levels, as for the \code{sim_} functions.
 }
 
 \examples{

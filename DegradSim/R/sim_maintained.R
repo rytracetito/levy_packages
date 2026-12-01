@@ -57,6 +57,14 @@
 #' of \eqn{Y} at the observed times have therefore exactly the distribution of
 #' the model.
 #'
+#' The increments of \eqn{Y} between two consecutive observations are also
+#' computed exactly, as sums of the increments drawn for \eqn{X}, and not as
+#' differences of levels: a very small increment (gamma process with a small
+#' shape, for instance) is kept as drawn instead of being rounded to 0. They
+#' are stored in the attribute `dx` and given by `traj_df(y, increments =
+#' TRUE)`. With `method = "Bridge"`, the levels are drawn directly and the
+#' increments are differences of levels, as for the `sim_` functions.
+#'
 #' @param t Inspection times, in one of the three forms accepted by the `sim_`
 #'   functions (see [DegradSim-package]): a vector of times starting at 0, a
 #'   list of such vectors (one per trajectory) or the result of
@@ -89,7 +97,9 @@
 #'   underlying process; the attribute `maintenance` gives `effect`, `rho`,
 #'   `tau` and `scheme`; the attribute `underlying` gives, for each
 #'   trajectory, the data frame (`t`, `X`) of the underlying process at the
-#'   inspection and maintenance times. [traj_df()] keeps the column
+#'   inspection and maintenance times; the attribute `dx` (method `"RWA"`)
+#'   gives, for each trajectory, the exact increments of \eqn{Y} between two
+#'   consecutive observations (see the section Exact simulation). [traj_df()] keeps the column
 #'   `position`, and [plot_traj()] draws the maintenance times and the jumps.
 #'
 #' @references
@@ -207,6 +217,10 @@ sim_maintained <- function(t, tau, rho, sim, ..., effect = "ARD1", scheme = "com
     d
   })
   class(paths) <- "DegradSim"
+  dx <- attr(x, "dx")
+  if (!is.null(dx)) {
+    attr(paths, "dx") <- lapply(seq_along(paths), function(k) maintained_dx(paths[[k]], underlying[[k]], dx[[k]], tau, rho))
+  }
   for (a in c("model", "parameters", "method", "A", "jumps")) attr(paths, a) <- attr(x, a)
   attr(paths, "maintenance") <- list(effect = effect, rho = rho, tau = tau, scheme = scheme)
   attr(paths, "underlying") <- underlying
@@ -221,4 +235,13 @@ maintained_levels <- function(x, tau, rho) {
                         position = ifelse(x$t %in% tau, "before", "inspection")),
              data.frame(t = tau, X = (1 - rho) * X_tau[-1], position = "after"))
   d[order(d$t, d$position == "after"), ]
+}
+
+# Accroissements exacts de Y entre deux observations : sommes des accroissements tirés de X, sans différence de niveaux
+maintained_dx <- function(d, x, dx, tau, rho) {
+  i <- match(d$t, x$t)
+  k <- c(1, match(tau, x$t))
+  m <- findInterval(d$t, tau, left.open = TRUE) + (d$position == "after")
+  s <- function(a, b) if (b > a) sum(dx[a:(b - 1)]) else 0
+  vapply(seq_len(nrow(d))[-1], function(r) s(i[r - 1], i[r]) - rho * s(k[m[r - 1] + 1], k[m[r] + 1]), 0)
 }
