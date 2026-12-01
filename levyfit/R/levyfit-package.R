@@ -17,6 +17,17 @@
 #' | [vg_mle()] | variance-gamma | `theta`, `sigma`, `nu` | EM, then L-BFGS-B |
 #' | [meixner_mle()] | Meixner | `a`, `b`, `d`, `m` | profile likelihood |
 #'
+#' Estimation with imperfect maintenance actions:
+#'
+#' | Function | Process | Parameters | Computation |
+#' |---|---|---|---|
+#' | [wiener_ard1_mle()] | Wiener with ARD1 maintenance | `mu`, `sigma2`, `rho` | profile likelihood in `rho` |
+#'
+#' [wiener_ard1_mle()] takes the data simulated by
+#' `DegradSim::sim_maintained()` (levels observed at inspections and, according
+#' to the observation scheme, just before and/or just after the maintenances)
+#' and has no confidence intervals.
+#'
 #' `s2` and `eta_unbiased` are the unbiased versions of `sigma2` and `eta`.
 #' Every estimation function returns the point estimates and, with
 #' `ci = TRUE`, asymptotic confidence intervals. [increments_data()] gives the
