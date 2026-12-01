@@ -19,9 +19,13 @@ A data frame with one row per inspection and the columns:
 \item \code{id}: number of the trajectory (1, 2, ...);
 \item \code{t}: inspection time;
 \item \code{X}: simulated degradation level at time \code{t};
+\item for a maintained system (\code{\link[=sim_maintained]{sim_maintained()}}), \code{position}: \code{"inspection"},
+\code{"before"} or \code{"after"} a maintenance;
 \item with \code{increments = TRUE}, also \code{dt}, the time elapsed since the previous
 inspection, and \code{dX}, the increment of the level since the previous
 inspection (\code{NA} at the first inspection, \code{t = 0}, of each trajectory).
+For a maintained system observed just before and just after a
+maintenance, the row \code{"after"} has \code{dt = 0} and \code{dX} equal to the jump.
 }
 
 To work on a single trajectory, use \code{subset(traj_df(x), id == k)}.

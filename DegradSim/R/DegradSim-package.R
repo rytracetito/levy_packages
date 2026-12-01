@@ -181,6 +181,8 @@
 #' Use `set.seed()` before a simulation to make it reproducible.
 #'
 #' Other functions:
+#' * [sim_maintained()]: degradation of a system with imperfect maintenance
+#'   actions (see the section Imperfect maintenance);
 #' * [inspection_times()]: inspection times following a chosen pattern
 #'   (regular, with increasing or decreasing gaps, or alternating between frequent and
 #'   rare inspections);
@@ -188,6 +190,28 @@
 #'   (`ggplot2`);
 #' * [plot_traj()]: plot of the simulated trajectories (`ggplot2`);
 #' * [traj_df()]: simulated data as a data frame.
+#'
+#' @section Imperfect maintenance:
+#' A system degrades according to a process \eqn{X} of the package, called the
+#' underlying process, and undergoes instantaneous maintenance actions at given
+#' times \eqn{\tau_1 < \dots < \tau_k}, regular or not. [sim_maintained()]
+#' simulates the degradation \eqn{Y} of this maintained system:
+#' 1. choose the inspection times `t`, as for the `sim_` functions, and the
+#'    maintenance times `tau`;
+#' 2. choose the underlying process with its simulation function and its
+#'    parameters, for instance `sim = sim_wiener, mu = 2, sigma = 1`;
+#' 3. choose the effect of the maintenance and its efficiency \eqn{\rho}. With
+#'    the ARD1 effect (arithmetic reduction of degradation of order 1, Mercier
+#'    and Castro, 2019), each maintenance removes the proportion \eqn{\rho} of
+#'    the degradation accumulated since the previous maintenance;
+#' 4. choose the observation scheme: levels observed just before and/or just
+#'    after each maintenance, or neither (Leroy, 2024).
+#'
+#' The underlying process is simulated by its `sim_` function at the
+#' inspection and maintenance times, then transformed into \eqn{Y}: the
+#' simulation is exact. [plot_traj()] draws the maintenance times and the
+#' jumps, and [traj_df()] gives the position of each observation (inspection,
+#' just before or just after a maintenance).
 #'
 #' @section Simulation methods:
 #' The argument `method` of the `sim_` functions chooses among the three
@@ -320,6 +344,16 @@
 #' Samorodnitsky, G. and Taqqu, M. S. (1994). *Stable Non-Gaussian Random
 #' Processes*. Chapman and Hall, New York.
 #'
+#' **Imperfect maintenance**
+#'
+#' Mercier, S. and Castro, I. T. (2019). Stochastic comparisons of imperfect
+#' maintenance models for a gamma deteriorating system. *European Journal of
+#' Operational Research*, 273(1), 237-248. \doi{10.1016/j.ejor.2018.06.020}
+#'
+#' Leroy, M. (2024). *Degradation in Presence of Different Types of
+#' Maintenance: Modeling, Inference and Decision Making*. PhD thesis,
+#' Université Grenoble Alpes.
+#'
 #' **Simulation methods**
 #'
 #' Michael, J. R., Schucany, W. R. and Haas, R. W. (1976). Generating random
@@ -366,7 +400,12 @@
 #' x_bridge
 #' plot_traj(x_rwa, "Gamma process, method RWA")
 #' plot_traj(x_bridge, "Gamma process, method Bridge")
+#'
+#' # 7. Imperfect maintenance (ARD1) at times 25, 50 and 75
+#' y <- sim_maintained(plan, tau = c(25, 50, 75), rho = 0.5, sim = sim_gamma, a = 2, b = 3)
+#' y
+#' plot_traj(y, underlying = TRUE)
 #' @keywords package
 "_PACKAGE"
 
-utils::globalVariables(c("t", "X", "id"))
+utils::globalVariables(c("t", "X", "id", "position"))

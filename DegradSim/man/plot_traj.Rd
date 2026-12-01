@@ -4,14 +4,18 @@
 \alias{plot_traj}
 \title{Plot simulated trajectories}
 \usage{
-plot_traj(x, title = NULL)
+plot_traj(x, title = NULL, underlying = FALSE)
 }
 \arguments{
 \item{x}{Result of a simulation function of the package, for instance
-\code{\link[=sim_gamma]{sim_gamma()}}.}
+\code{\link[=sim_gamma]{sim_gamma()}} or \code{\link[=sim_maintained]{sim_maintained()}}.}
 
 \item{title}{Title of the plot, a character string; by default the name of
-the process, for instance \code{"gamma process"}.}
+the process, for instance \code{"gamma process"}, followed for a maintained
+system by the effect of the maintenance and \eqn{\rho}.}
+
+\item{underlying}{For a maintained system only: \code{TRUE} to add the underlying
+process; \code{FALSE} (default) otherwise.}
 }
 \value{
 A \code{ggplot} object. It is displayed when printed, and it can be
@@ -22,6 +26,19 @@ modified with the usual \code{ggplot2} functions, added with \code{+}: for insta
 \description{
 Draws the trajectories simulated by a \code{sim_} function with \code{ggplot2}: one
 grey line per trajectory, with a point at each inspection.
+}
+\details{
+For a maintained system (\code{\link[=sim_maintained]{sim_maintained()}}), the plot also shows:
+\itemize{
+\item the maintenance times, as vertical dotted lines;
+\item the simulated trajectory of the maintained system, with its jump at each
+maintenance, even when the observation scheme does not observe the level
+just before or just after the maintenance;
+\item the observed points, coloured by position: inspection, just before or
+just after a maintenance;
+\item with \code{underlying = TRUE}, the underlying process (the same system without
+maintenance), as grey dashed lines.
+}
 }
 \examples{
 set.seed(1)
@@ -36,6 +53,11 @@ plot_traj(x, "Five trajectories of a Wiener process")
 plot_traj(x) +
   ggplot2::geom_hline(yintercept = 100, linetype = "dashed", colour = "red") +
   ggplot2::labs(x = "Time (hours)", y = "Degradation (\%)")
+
+# Maintained system (see sim_maintained), with the underlying process
+y <- sim_maintained(t, tau = c(30, 60, 90), rho = 0.6, sim = sim_wiener,
+                    mu = 1.5, sigma = 2, n_traj = 3)
+plot_traj(y, underlying = TRUE)
 }
 \seealso{
 \code{\link[=traj_df]{traj_df()}}
