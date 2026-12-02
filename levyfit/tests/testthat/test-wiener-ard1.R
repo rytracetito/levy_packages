@@ -46,7 +46,22 @@ exact_mle <- function(paths, tau) {
   prof(optimize(prof, grid[c(max(1, i - 1), min(501, i + 1))])$minimum, TRUE)
 }
 
-fit <- function(...) as.numeric(wiener_ard1_mle(...))
+fit <- function(...) as.numeric(wiener_ard1_mle(...)[c("mu", "sigma2", "rho")])
+
+test_that("s2 is the corrected version of sigma2 in the four schemes (Leroy, 2024, appendix A.2)", {
+  set.seed(8)
+  tau <- c(6, 12, 18)
+  d <- sim_ard1(seq(0, 24, by = 2), tau, 2, 5, 0.5)
+  N <- sum(d$position == "inspection") - 2
+  k <- length(tau)
+  for (s in c("complete", "before", "after", "general")) {
+    x <- if (s %in% c("after", "general")) d[-nrow(d), ] else d
+    e <- wiener_ard1_mle(x, tau, scheme = s)
+    n <- switch(s, complete = , before = N + k + 1, after = N + k, general = N)
+    expect_named(e, c("mu", "sigma2", "rho", "s2"))
+    expect_equal(e[["s2"]], n / (n - 1) * e[["sigma2"]])
+  }
+})
 
 test_that("the complete scheme gives the Wiener MLE of the increments, without rho", {
   set.seed(1)

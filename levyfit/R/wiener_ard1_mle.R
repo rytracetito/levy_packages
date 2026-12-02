@@ -97,6 +97,24 @@
 #' of the data: the model is not identifiable (Leroy, 2024, end of section
 #' 2.2.3), and the function returns `NA` with a warning.
 #'
+#' @section Bias:
+#' \eqn{\hat\sigma^2} is biased downwards. The function also returns the
+#' corrected version of Leroy (2024, appendix A.2), in the four schemes:
+#' \deqn{s^2 = \frac{n}{n - 1} \hat\sigma^2,}
+#' where \eqn{n} is the number of observations in the likelihood (increments
+#' and, except in the complete scheme, observed jumps). For one trajectory with
+#' \eqn{N} inspections between the maintenances and \eqn{k} maintenances,
+#' \eqn{n = N + k + 1} in the schemes `"complete"` and `"before"`,
+#' \eqn{n = N + k} in the scheme `"after"` and \eqn{n = N} in the scheme
+#' `"general"` (in the last two schemes, \eqn{N} includes the last
+#' observation).
+#'
+#' In the complete scheme, \eqn{s^2} is an unbiased estimator of
+#' \eqn{\sigma^2}. In the three other schemes, it is unbiased only when
+#' \eqn{\rho} is known: the proof of Leroy (2024, appendix A.2) treats
+#' \eqn{\hat\rho} as a constant. When \eqn{\rho} is estimated, \eqn{s^2} reduces
+#' the bias without removing it.
+#'
 #' @param x The data: the result of `DegradSim::sim_maintained()`, or a data
 #'   frame, or a list of data frames (one per trajectory), with the columns
 #'   `t` (observation times, starting at 0 with the level 0), `X` (levels of
@@ -118,15 +136,15 @@
 #'   where the likelihood is not defined.
 #'
 #' @return A named vector with the maximum likelihood estimates `mu`,
-#'   `sigma2` and `rho`. In the complete scheme, `rho` is `NA` (not
-#'   estimable) and the unbiased estimate `s2` of \eqn{\sigma^2} is added, as in
-#'   [wiener_mle()]. The attribute `scheme` gives the observation scheme of the
+#'   `sigma2` and `rho` (`NA` in the complete scheme, where it is not
+#'   estimated), and the corrected estimate `s2` of \eqn{\sigma^2} (see the
+#'   section Bias). The attribute `scheme` gives the observation scheme of the
 #'   data (several schemes when the trajectories are not observed in the same way).
 #'
 #' @references
 #' Leroy, M. (2024). *Degradation in Presence of Different Types of
 #' Maintenance: Modeling, Inference and Decision Making*. PhD thesis,
-#' Université Grenoble Alpes. Chapter 2, sections 2.1 and 2.2.
+#' Université Grenoble Alpes. Chapter 2, sections 2.1 and 2.2, and appendix A.2.
 #'
 #' Mercier, S. and Castro, I. T. (2019). Stochastic comparisons of imperfect
 #' maintenance models for a gamma deteriorating system. *European Journal of
@@ -199,7 +217,7 @@ wiener_ard1_mle <- function(x, tau = NULL, scheme = NULL, rho_interval = c(-2, 3
   if (all(schemes == "after") && n_pure == 0) {
     warning("estimation impossible: only the levels just after the maintenances are observed, ",
             "the model is not identifiable (Leroy, 2024, section 2.2.3)", call. = FALSE)
-    return(structure(c(mu = NA_real_, sigma2 = NA_real_, rho = NA_real_), scheme = unique(schemes)))
+    return(structure(c(mu = NA_real_, sigma2 = NA_real_, rho = NA_real_, s2 = NA_real_), scheme = unique(schemes)))
   }
 
   if (all(schemes == "complete")) {
@@ -224,7 +242,9 @@ wiener_ard1_mle <- function(x, tau = NULL, scheme = NULL, rho_interval = c(-2, 3
     warning("the estimate of rho is at a bound of rho_interval: widen rho_interval", call. = FALSE)
   }
   fit <- ard1_profile(blocks, rho)
-  structure(c(mu = fit[["mu"]], sigma2 = fit[["Q"]] / fit[["n"]], rho = rho), scheme = unique(schemes))
+  n <- fit[["n"]]
+  out <- c(mu = fit[["mu"]], sigma2 = fit[["Q"]] / n, rho = rho, s2 = fit[["Q"]] / (n - 1))
+  structure(out, scheme = unique(schemes))
 }
 
 # Observations d'une trajectoire : accroissements sans maintenance (dt, dy) et sauts observés autour

@@ -32,9 +32,9 @@ where the likelihood is not defined.}
 }
 \value{
 A named vector with the maximum likelihood estimates \code{mu},
-\code{sigma2} and \code{rho}. In the complete scheme, \code{rho} is \code{NA} (not
-estimable) and the unbiased estimate \code{s2} of \eqn{\sigma^2} is added, as in
-\code{\link[=wiener_mle]{wiener_mle()}}. The attribute \code{scheme} gives the observation scheme of the
+\code{sigma2} and \code{rho} (\code{NA} in the complete scheme, where it is not
+estimated), and the corrected estimate \code{s2} of \eqn{\sigma^2} (see the
+section Bias). The attribute \code{scheme} gives the observation scheme of the
 data (several schemes when the trajectories are not observed in the same way).
 }
 \description{
@@ -149,6 +149,26 @@ of the data: the model is not identifiable (Leroy, 2024, end of section
 2.2.3), and the function returns \code{NA} with a warning.
 }
 
+\section{Bias}{
+
+\eqn{\hat\sigma^2} is biased downwards. The function also returns the
+corrected version of Leroy (2024, appendix A.2), in the four schemes:
+\deqn{s^2 = \frac{n}{n - 1} \hat\sigma^2,}
+where \eqn{n} is the number of observations in the likelihood (increments
+and, except in the complete scheme, observed jumps). For one trajectory with
+\eqn{N} inspections between the maintenances and \eqn{k} maintenances,
+\eqn{n = N + k + 1} in the schemes \code{"complete"} and \code{"before"},
+\eqn{n = N + k} in the scheme \code{"after"} and \eqn{n = N} in the scheme
+\code{"general"} (in the last two schemes, \eqn{N} includes the last
+observation).
+
+In the complete scheme, \eqn{s^2} is an unbiased estimator of
+\eqn{\sigma^2}. In the three other schemes, it is unbiased only when
+\eqn{\rho} is known: the proof of Leroy (2024, appendix A.2) treats
+\eqn{\hat\rho} as a constant. When \eqn{\rho} is estimated, \eqn{s^2} reduces
+the bias without removing it.
+}
+
 \examples{
 \dontshow{if (requireNamespace("DegradSim", quietly = TRUE) && exists("sim_maintained", asNamespace("DegradSim"))) withAutoprint(\{ # examplesIf}
 # 1. One trajectory, a maintenance every 6 time units, two inspections
@@ -199,7 +219,7 @@ summary(est)
 \references{
 Leroy, M. (2024). \emph{Degradation in Presence of Different Types of
 Maintenance: Modeling, Inference and Decision Making}. PhD thesis,
-Université Grenoble Alpes. Chapter 2, sections 2.1 and 2.2.
+Université Grenoble Alpes. Chapter 2, sections 2.1 and 2.2, and appendix A.2.
 
 Mercier, S. and Castro, I. T. (2019). Stochastic comparisons of imperfect
 maintenance models for a gamma deteriorating system. \emph{European Journal of
