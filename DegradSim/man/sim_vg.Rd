@@ -9,6 +9,7 @@ sim_vg(
   theta,
   sigma,
   nu,
+  A = NULL,
   increments = "subordination",
   method = "RWA",
   type = NULL,
@@ -30,14 +31,20 @@ plan per trajectory (\code{n_traj} must then stay 1).
 }}
 
 \item{theta}{Drift of the subordinated Brownian motion, real: mean
-degradation per unit of time.}
+degradation per unit of time (per unit of \eqn{A(t)} for the time-scaled
+process).}
 
 \item{sigma}{Diffusion coefficient of the subordinated Brownian motion,
 \eqn{\sigma > 0} (standard deviation, not variance).}
 
 \item{nu}{Variance rate of the gamma process \eqn{G}, \eqn{\nu > 0}: the larger
 \eqn{\nu}, the larger the jumps; as \eqn{\nu \to 0} the process becomes a
-Wiener process.}
+Wiener process. Not given when \code{A} is given (then \eqn{\nu = 1}).}
+
+\item{A}{\code{NULL} (default) for the variance-gamma process, or the
+time-scaling function \eqn{A} of the time-scaled process (defined in
+\link{DegradSim-package}): a vectorized R function of \code{t}, for instance
+\code{function(t) t^1.5}.}
 
 \item{increments}{Algorithm that draws each increment:
 \itemize{
@@ -85,7 +92,8 @@ there is no such attribute. A modification of the levels (for instance
 }
 \description{
 Simulates exactly, at given inspection times, one or several trajectories of
-a variance-gamma (VG) process, a Levy process.
+a variance-gamma (VG) process (a Levy process) or of a time-scaled
+variance-gamma process, obtained with a time-scaling function \eqn{A}.
 }
 \section{Model}{
 
@@ -101,6 +109,20 @@ stationary, \eqn{E[X_t] = \theta t} and
 \eqn{Var(X_t) = (\sigma^2 + \theta^2 \nu)\, t}. The trajectories are not
 monotone, purely made of jumps, of finite variation. As \eqn{\nu \to 0}, the
 VG process tends to the Wiener process \eqn{\theta t + \sigma B_t}.
+
+\strong{Time-scaled variance-gamma process} (\code{A} given). With the time-scaling
+function \eqn{A} defined in \link{DegradSim-package}, \eqn{X_t = Y_{A(t)}}, where
+\eqn{Y} is the VG process with \eqn{\nu = 1} (identifiability, see
+\link{DegradSim-package}) and parameters \eqn{\theta}, \eqn{\sigma}:
+\deqn{X_t = \theta\, G_{A(t)} + \sigma B_{G_{A(t)}},}
+where \eqn{G} is the gamma process with \eqn{\nu = 1}. The gamma clock
+\eqn{H_t = G_{A(t)}} is then the time-scaled gamma process of \code{\link[=sim_gamma]{sim_gamma()}}
+with rate 1, \eqn{H_t - H_s \sim \Gamma\big(A(t) - A(s),\ 1\big)}, and
+conditionally on its increment \eqn{\Delta H},
+\eqn{X_t - X_s \sim \mathcal{N}(\theta \Delta H, \sigma^2 \Delta H)}.
+Then \eqn{E[X_t] = \theta A(t)} and
+\eqn{Var(X_t) = (\sigma^2 + \theta^2) A(t)}. A classical choice is
+\eqn{A(t) = c\, t^\beta}.
 }
 
 \section{Exact simulation}{
@@ -108,7 +130,9 @@ VG process tends to the Wiener process \eqn{\theta t + \sigma B_t}.
 Random walk approximation, described in \link{DegradSim-package}: each
 increment, over a time \eqn{\Delta t_i = t_i - t_{i-1}}, is drawn by one of
 two exact algorithms (argument \code{increments}), which give the same distribution,
-then the increments are cumulated.
+then the increments are cumulated. For the time-scaled process, the
+algorithms below are applied with \eqn{\nu = 1} and the time step
+\eqn{\Delta t_i} replaced by \eqn{A(t_i) - A(t_{i-1})}.
 
 \strong{Algorithm 1, subordination} (\code{increments = "subordination"}, default).
 Conditionally on the increment \eqn{\Delta G} of the gamma process,
@@ -148,7 +172,8 @@ With \code{method = "Bridge"}, the values are drawn by
 \code{\link[levyBridge:vg_bridge]{levyBridge::vg_bridge()}}: see the section Simulation methods of
 \link{DegradSim-package}.
 The argument \code{increments} then only concerns the draw of the value at the
-last inspection time.
+last inspection time. For the time-scaled process, the bridge is applied at
+the times \eqn{A(t_i)}, with \eqn{\nu = 1}.
 }
 
 \examples{
@@ -257,6 +282,38 @@ ggplot2::ggplot(data.frame(dx), ggplot2::aes(dx)) +
                           bins = 30, fill = "grey80", colour = "grey40") +
   ggplot2::stat_function(fun = dvg, colour = "red") +
   ggplot2::labs(x = "dX", y = "Density", title = "Variance-gamma process, bridge")
+
+# 16. Time-scaled variance-gamma process X_t = Y_{A(t)}, Y with nu = 1:
+#     concave A(t) = t^0.5 and convex A(t) = t^1.5
+x <- sim_vg(t, theta = 0.5, sigma = 1.2, A = function(t) t^0.5, n_traj = 10)
+x
+plot_traj(x, "Time-scaled variance-gamma process, A(t) = t^0.5")
+x <- sim_vg(t, theta = 0.5, sigma = 1.2, A = function(t) t^1.5, n_traj = 10)
+plot_traj(x, "Time-scaled variance-gamma process, A(t) = t^1.5")
+
+# 17. With A(t) = c t, the time-scaled process is the VG process with
+#     parameters c theta, sqrt(c) sigma and nu = 1 / c (here c = 2)
+set.seed(2)
+y1 <- sim_vg(t, theta = 0.5, sigma = 1.2, A = function(t) 2 * t)
+set.seed(2)
+y2 <- sim_vg(t, theta = 2 * 0.5, sigma = sqrt(2) * 1.2, nu = 1 / 2)
+all.equal(unclass(y1)[, 2], unclass(y2)[, 2])
+
+# 18. Histogram of the increments between t8[11] = 50 and t8[12] = 55,
+#     A(t) = t^1.5, with their density in red: the VG density with nu = 1
+#     over the time h = A(t8[12]) - A(t8[11])
+A <- function(t) t^1.5
+x <- sim_vg(t8, theta = 0.5, sigma = 1.2, A = A, n_traj = 2000)
+dx <- unclass(x)[12, -1] - unclass(x)[11, -1]
+ggplot2::ggplot(data.frame(dx), ggplot2::aes(dx)) +
+  ggplot2::geom_histogram(ggplot2::aes(y = ggplot2::after_stat(density)),
+                          bins = 40, fill = "grey80", colour = "grey40") +
+  ggplot2::stat_function(fun = dvg, args = list(h = A(t8[12]) - A(t8[11]), nu = 1), colour = "red") +
+  ggplot2::labs(x = "dX", y = "Density", title = "Increments of the time-scaled variance-gamma process")
+
+# 19. Bridge sampling: time-scaled process with A(t) = t^1.5
+x <- sim_vg(t8, theta = 0.5, sigma = 1.2, A = A, method = "Bridge", n_traj = 5)
+plot_traj(x)
 }
 \references{
 Madan, D. B., Carr, P. P. and Chang, E. C. (1998). The variance gamma
@@ -264,5 +321,9 @@ process and option pricing. \emph{European Finance Review}, 2(1), 79-105.
 \doi{10.1023/A:1009703431535}
 }
 \seealso{
-\code{\link[=plot_traj]{plot_traj()}}, \code{\link[=traj_df]{traj_df()}}, \code{\link[=inspection_times]{inspection_times()}}, \code{\link[=plot_plan]{plot_plan()}}
+\itemize{
+\item \code{\link[=sim_gamma]{sim_gamma()}}, \code{\link[=sim_wiener]{sim_wiener()}}, \code{\link[=sim_ig]{sim_ig()}}, \code{\link[=sim_meixner]{sim_meixner()}}: the other
+time-scaled processes;
+\item \code{\link[=plot_traj]{plot_traj()}}, \code{\link[=traj_df]{traj_df()}}, \code{\link[=inspection_times]{inspection_times()}}, \code{\link[=plot_plan]{plot_plan()}}.
+}
 }

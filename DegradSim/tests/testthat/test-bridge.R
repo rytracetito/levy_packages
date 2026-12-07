@@ -67,3 +67,21 @@ test_that("Bridge is reproducible with a seed", {
     expect_identical(a, b)
   }
 })
+
+test_that("Bridge with a time-scaling function, VG and Meixner", {
+  A <- function(t) 0.2 * t^1.5
+  set.seed(23)
+  h <- diff(A(tb))
+  j <- length(h)
+  x <- unclass(sim_vg(tb, theta = 0.5, sigma = 1.2, A = A, method = "Bridge", n_traj = 300))[, -1]
+  y <- unclass(sim_vg(c(0, h[j]), theta = 0.5, sigma = 1.2, nu = 1, n_traj = 2000))[2, -1]
+  expect_gt(suppressWarnings(ks.test(diff(x)[j, ], y))$p.value, 0.001)
+  x <- unclass(sim_meixner(tb, a = 1, b = 0.3, m = 0.2, A = A, method = "Bridge", n_traj = 300))[, -1]
+  y <- unclass(sim_meixner(c(0, h[j]), a = 1, b = 0.3, d = 1, m = 0.2, n_traj = 2000))[2, -1]
+  expect_gt(suppressWarnings(ks.test(diff(x)[j, ], y))$p.value, 0.001)
+  t0 <- c(0, 1, 2, 3, 4, 5)
+  for (x in list(sim_vg(t0, theta = 0.5, sigma = 1, A = function(t) pmin(t, 2), method = "Bridge"),
+                 sim_meixner(t0, a = 1, b = 0.3, m = 0.2, A = function(t) pmin(t, 2), method = "Bridge"))) {
+    expect_equal(unname(diff(unclass(x)[, "X1"])[3:5]), c(0, 0, 0))
+  }
+})

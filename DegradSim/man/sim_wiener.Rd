@@ -225,7 +225,8 @@ subject to measurement error. \emph{Lifetime Data Analysis}, 1, 307-319.
 }
 \seealso{
 \itemize{
-\item \code{\link[=sim_gamma]{sim_gamma()}}, \code{\link[=sim_ig]{sim_ig()}}: the other time-scaled processes;
+\item \code{\link[=sim_gamma]{sim_gamma()}}, \code{\link[=sim_ig]{sim_ig()}}, \code{\link[=sim_vg]{sim_vg()}}, \code{\link[=sim_meixner]{sim_meixner()}}: the other
+time-scaled processes;
 \item \code{\link[=plot_traj]{plot_traj()}}, \code{\link[=traj_df]{traj_df()}}, \code{\link[=inspection_times]{inspection_times()}}, \code{\link[=plot_plan]{plot_plan()}}.
 }
 }

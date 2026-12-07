@@ -60,7 +60,8 @@
 #' subject to measurement error. *Lifetime Data Analysis*, 1, 307-319.
 #'
 #' @seealso
-#' * [sim_gamma()], [sim_ig()]: the other time-scaled processes;
+#' * [sim_gamma()], [sim_ig()], [sim_vg()], [sim_meixner()]: the other
+#'   time-scaled processes;
 #' * [plot_traj()], [traj_df()], [inspection_times()], [plot_plan()].
 #'
 #' @examples

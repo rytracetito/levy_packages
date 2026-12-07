@@ -99,7 +99,8 @@
 #' \doi{10.1016/j.ress.2007.03.019}
 #'
 #' @seealso
-#' * [sim_ig()], [sim_wiener()]: the other time-scaled processes;
+#' * [sim_ig()], [sim_wiener()], [sim_vg()], [sim_meixner()]: the other
+#'   time-scaled processes;
 #' * [plot_traj()], [traj_df()], [inspection_times()], [plot_plan()].
 #'
 #' @examples

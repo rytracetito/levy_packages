@@ -13,7 +13,7 @@ degradation trajectories of two families of processes:
 Meixner, normal inverse Gaussian and compound Poisson processes;
 \item \strong{time-scaled Levy processes} \eqn{X_t = Y_{A(t)}}, where \eqn{Y} is a
 Levy process and \eqn{A} a time-scaling function: time-scaled gamma,
-Wiener and inverse Gaussian processes.
+Wiener, inverse Gaussian, variance-gamma and Meixner processes.
 }
 }
 \details{
@@ -116,8 +116,8 @@ process in the sense of Sato (2001, p. 3), that is a process satisfying
 the conditions 1, 2, 4 and 5 above.
 
 \strong{The time-scaling function in the package.} The function \eqn{A} is
-given as the argument \code{A} of the functions \code{\link[=sim_gamma]{sim_gamma()}}, \code{\link[=sim_wiener]{sim_wiener()}}
-and \code{\link[=sim_ig]{sim_ig()}}. It is a vectorized R function of \code{t}: \code{A(t)} returns one
+given as the argument \code{A} of the functions \code{\link[=sim_gamma]{sim_gamma()}}, \code{\link[=sim_wiener]{sim_wiener()}},
+\code{\link[=sim_ig]{sim_ig()}}, \code{\link[=sim_vg]{sim_vg()}} and \code{\link[=sim_meixner]{sim_meixner()}}. It is a vectorized R function of \code{t}: \code{A(t)} returns one
 value per time, for instance with \code{function(t) 2 * t^1.5}. Each of these
 functions checks that
 \eqn{A(0) = 0} and that \eqn{A} is finite and non-decreasing at the
@@ -126,18 +126,30 @@ inspection times, and raises an error otherwise. The conditions
 checked on a finite set of times: they are left to the user. If \eqn{A} is
 constant between two inspection times, the increment of \eqn{X} is 0.
 
-\strong{Identifiability.} One parameter of \eqn{Y} (\eqn{a} for the gamma
-process, \eqn{\mu} for the Wiener and inverse Gaussian processes) is set to
-1 and contained in \eqn{A}. With \eqn{\Delta A = A(t) - A(s)}:\tabular{lll}{
+\strong{Identifiability.} Replacing \eqn{A} by \eqn{c A}, \eqn{c > 0}, gives
+the same process as keeping \eqn{A} and changing some parameters of
+\eqn{Y}: for the variance-gamma process, for instance, \eqn{(\theta, \sigma, \nu)}
+becomes \eqn{(c \theta, \sqrt{c}\, \sigma, \nu / c)}. One positive
+parameter of \eqn{Y} is therefore set to 1 and contained in \eqn{A}:
+\eqn{a} for the gamma process, \eqn{\mu} for the Wiener and inverse
+Gaussian processes, \eqn{\nu} for the variance-gamma process and \eqn{d}
+for the Meixner process. With \eqn{\Delta A = A(t) - A(s)}:\tabular{lll}{
    Function \tab Parameters \tab \eqn{X_t - X_s} \cr
    \code{\link[=sim_gamma]{sim_gamma()}} \tab \code{b}, \code{A} \tab \eqn{\Gamma(\Delta A, b)} \cr
    \code{\link[=sim_wiener]{sim_wiener()}} \tab \code{sigma}, \code{A} \tab \eqn{\mathcal{N}(\Delta A, \sigma^2 \Delta A)} \cr
    \code{\link[=sim_ig]{sim_ig()}} \tab \code{eta}, \code{A} \tab \eqn{IG(\Delta A, \eta \Delta A^2)} \cr
+   \code{\link[=sim_vg]{sim_vg()}} \tab \code{theta}, \code{sigma}, \code{A} \tab \eqn{\theta \Delta H + \sigma B_{\Delta H}}, \eqn{\Delta H \sim \Gamma(\Delta A, 1)} \cr
+   \code{\link[=sim_meixner]{sim_meixner()}} \tab \code{a}, \code{b}, \code{m}, \code{A} \tab \eqn{Meixner(a, b, \Delta A, m \Delta A)} \cr
 }
 
 
 The time-scaled Wiener process is \eqn{X_t = A(t) + \sigma B_{A(t)}}, with
-\eqn{B} a standard Brownian motion.
+\eqn{B} a standard Brownian motion. The time-scaled variance-gamma process
+is \eqn{X_t = \theta H_t + \sigma B_{H_t}}, where \eqn{H_t = G_{A(t)}} is
+the time-scaled gamma process with \eqn{H_t - H_s \sim \Gamma(\Delta A, 1)},
+independent of \eqn{B}. For the variance-gamma and Meixner processes, the
+parameter set to 1 is \eqn{\nu} or \eqn{d}, not the drift \eqn{\theta} or
+the location \eqn{m}, because these two can be zero or negative.
 
 \strong{Linear time-scaling function.} With \eqn{A(t) = a t}, the time-scaled
 gamma process is the gamma process with shape \eqn{a}. With
@@ -149,7 +161,11 @@ Wiener process with drift \eqn{\mu} and volatility
 \eqn{\sigma \sqrt{\mu}}. In the same way, with \eqn{A(t) = \mu t}, the
 increments of the time-scaled inverse Gaussian process are
 \eqn{IG(\mu \Delta t, \eta \mu^2 \Delta t^2)}: it is the inverse Gaussian
-process with parameters \eqn{\mu} and \eqn{\eta \mu^2}.
+process with parameters \eqn{\mu} and \eqn{\eta \mu^2}. With
+\eqn{A(t) = c t}, the time-scaled variance-gamma process is the
+variance-gamma process with parameters \eqn{c \theta}, \eqn{\sqrt{c}\, \sigma}
+and \eqn{\nu = 1 / c}, and the time-scaled Meixner process is the Meixner
+process with \eqn{d = c} and location \eqn{c m}.
 }
 
 \section{Getting started}{

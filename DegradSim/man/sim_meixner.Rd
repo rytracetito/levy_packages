@@ -4,7 +4,7 @@
 \alias{sim_meixner}
 \title{Simulation of the Meixner process}
 \usage{
-sim_meixner(t, a, b, d, m, method = "RWA", type = NULL, n_traj = 1)
+sim_meixner(t, a, b, d, m, A = NULL, method = "RWA", type = NULL, n_traj = 1)
 }
 \arguments{
 \item{t}{Inspection times. The times of each trajectory must start at 0 and
@@ -25,9 +25,16 @@ plan per trajectory (\code{n_traj} must then stay 1).
 \item{b}{Asymmetry parameter, \eqn{b \in ]-\pi, \pi[}: \eqn{b = 0} gives
 symmetric increments, \eqn{b > 0} increments skewed to the right.}
 
-\item{d}{Shape parameter per unit of time, \eqn{d > 0}.}
+\item{d}{Shape parameter per unit of time, \eqn{d > 0}. Not given when \code{A}
+is given (then \eqn{d = 1}).}
 
-\item{m}{Location parameter per unit of time, real.}
+\item{m}{Location parameter per unit of time (per unit of \eqn{A(t)} for the
+time-scaled process), real.}
+
+\item{A}{\code{NULL} (default) for the Meixner process, or the time-scaling
+function \eqn{A} of the time-scaled process (defined in
+\link{DegradSim-package}): a vectorized R function of \code{t}, for instance
+\code{function(t) t^1.5}.}
 
 \item{method}{Simulation method, described in the section Simulation methods
 of \link{DegradSim-package}: \code{"RWA"} (random walk approximation, default) or
@@ -66,7 +73,8 @@ there is no such attribute. A modification of the levels (for instance
 }
 \description{
 Simulates exactly, at given inspection times, one or several trajectories of
-a Meixner process, a Levy process.
+a Meixner process (a Levy process) or of a time-scaled Meixner process,
+obtained with a time-scaling function \eqn{A}.
 }
 \section{Model}{
 
@@ -87,6 +95,15 @@ Hence \eqn{E[X_t] = (m + a d \tan(b/2))\, t} and
 trajectories are not monotone, purely made of jumps, of infinite
 variation: \eqn{a} is a scale parameter, \eqn{b} sets the asymmetry,
 \eqn{d} the shape and \eqn{m} the location.
+
+\strong{Time-scaled Meixner process} (\code{A} given). With the time-scaling
+function \eqn{A} defined in \link{DegradSim-package}, \eqn{X_t = Y_{A(t)}}, where
+\eqn{Y} is the Meixner process with \eqn{d = 1} (identifiability, see
+\link{DegradSim-package}) and parameters \eqn{a}, \eqn{b}, \eqn{m}:
+\deqn{X_t - X_s \sim Meixner\big(a, b, A(t) - A(s), m (A(t) - A(s))\big),}
+\eqn{E[X_t] = (m + a \tan(b/2))\, A(t)} and
+\eqn{Var(X_t) = a^2 A(t) / (2 \cos^2(b/2))}. A classical choice is
+\eqn{A(t) = c\, t^\beta}.
 }
 
 \section{Exact simulation}{
@@ -94,7 +111,9 @@ variation: \eqn{a} is a scale parameter, \eqn{b} sets the asymmetry,
 Random walk approximation, described in \link{DegradSim-package}: with
 \eqn{\Delta t_i = t_i - t_{i-1}}, the increments
 \deqn{\Delta X_i \sim Meixner(a, b, d \Delta t_i, m \Delta t_i)}
-are drawn independently, then cumulated. There is no Meixner generator in \code{stats}: each increment is
+are drawn independently, then cumulated. For the time-scaled process,
+\eqn{d = 1} and \eqn{\Delta t_i} is replaced by
+\eqn{A(t_i) - A(t_{i-1})}; the increment is 0 where this difference is 0. There is no Meixner generator in \code{stats}: each increment is
 drawn by numerical inversion of its distribution function (method PINV of
 the package \code{Runuran}, built from the exact density, with an error in
 \eqn{u} of order \eqn{10^{-10}}). One generator is built for each distinct
@@ -103,7 +122,8 @@ simulation is therefore exact up to this numerical error.
 
 With \code{method = "Bridge"}, the values are drawn by
 \code{\link[levyBridge:meixner_bridge]{levyBridge::meixner_bridge()}}: see the section Simulation methods of
-\link{DegradSim-package}.
+\link{DegradSim-package}. For the time-scaled process, the bridge is applied at
+the times \eqn{A(t_i)}, with \eqn{d = 1}.
 }
 
 \examples{
@@ -197,6 +217,40 @@ ggplot2::ggplot(data.frame(dx), ggplot2::aes(dx)) +
                           bins = 30, fill = "grey80", colour = "grey40") +
   ggplot2::stat_function(fun = function(y) Runuran::ud(dist, y), colour = "red") +
   ggplot2::labs(x = "dX", y = "Density", title = "Increments of the Meixner process, bridge")
+
+# 15. Time-scaled Meixner process X_t = Y_{A(t)}, Y with d = 1:
+#     concave A(t) = t^0.5 and convex A(t) = t^1.5
+x <- sim_meixner(t, a = 1, b = 0.3, m = 0.2, A = function(t) t^0.5, n_traj = 10)
+x
+plot_traj(x, "Time-scaled Meixner process, A(t) = t^0.5")
+x <- sim_meixner(t, a = 1, b = 0.3, m = 0.2, A = function(t) t^1.5, n_traj = 10)
+plot_traj(x, "Time-scaled Meixner process, A(t) = t^1.5")
+
+# 16. With A(t) = c t, the time-scaled process is the Meixner process with
+#     d = c and location c m (here c = 1.5)
+set.seed(2)
+y1 <- sim_meixner(t, a = 1, b = 0.3, m = 0.2, A = function(t) 1.5 * t)
+set.seed(2)
+y2 <- sim_meixner(t, a = 1, b = 0.3, d = 1.5, m = 1.5 * 0.2)
+all.equal(unclass(y1)[, 2], unclass(y2)[, 2])
+
+# 17. Histogram of the increments between t7[11] = 50 and t7[12] = 55,
+#     A(t) = t^1.5, with their density in red: Meixner(a, b, h, m h),
+#     h = A(t7[12]) - A(t7[11])
+A <- function(t) t^1.5
+h <- A(t7[12]) - A(t7[11])
+x <- sim_meixner(t7, a = 1, b = 0.3, m = 0.2, A = A, n_traj = 2000)
+dx <- unclass(x)[12, -1] - unclass(x)[11, -1]
+dist <- Runuran::udmeixner(alpha = 1, beta = 0.3, delta = h, mu = 0.2 * h)
+ggplot2::ggplot(data.frame(dx), ggplot2::aes(dx)) +
+  ggplot2::geom_histogram(ggplot2::aes(y = ggplot2::after_stat(density)),
+                          bins = 40, fill = "grey80", colour = "grey40") +
+  ggplot2::stat_function(fun = function(y) Runuran::ud(dist, y), colour = "red") +
+  ggplot2::labs(x = "dX", y = "Density", title = "Increments of the time-scaled Meixner process")
+
+# 18. Bridge sampling: time-scaled process with A(t) = t^1.5
+x <- sim_meixner(t7, a = 1, b = 0.3, m = 0.2, A = A, method = "Bridge", n_traj = 5)
+plot_traj(x)
 }
 \references{
 Schoutens, W. (2003). \emph{Lévy Processes in Finance: Pricing Financial
@@ -211,5 +265,9 @@ fast numerical inversion. \emph{ACM Transactions on Modeling and Computer
 Simulation}, 13(4), 347-362. \doi{10.1145/945511.945517}
 }
 \seealso{
-\code{\link[=plot_traj]{plot_traj()}}, \code{\link[=traj_df]{traj_df()}}, \code{\link[=inspection_times]{inspection_times()}}, \code{\link[=plot_plan]{plot_plan()}}
+\itemize{
+\item \code{\link[=sim_gamma]{sim_gamma()}}, \code{\link[=sim_wiener]{sim_wiener()}}, \code{\link[=sim_ig]{sim_ig()}}, \code{\link[=sim_vg]{sim_vg()}}: the other
+time-scaled processes;
+\item \code{\link[=plot_traj]{plot_traj()}}, \code{\link[=traj_df]{traj_df()}}, \code{\link[=inspection_times]{inspection_times()}}, \code{\link[=plot_plan]{plot_plan()}}.
+}
 }

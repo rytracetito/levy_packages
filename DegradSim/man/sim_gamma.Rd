@@ -222,7 +222,8 @@ in maintenance. \emph{Reliability Engineering & System Safety}, 94(1), 2-21.
 }
 \seealso{
 \itemize{
-\item \code{\link[=sim_ig]{sim_ig()}}, \code{\link[=sim_wiener]{sim_wiener()}}: the other time-scaled processes;
+\item \code{\link[=sim_ig]{sim_ig()}}, \code{\link[=sim_wiener]{sim_wiener()}}, \code{\link[=sim_vg]{sim_vg()}}, \code{\link[=sim_meixner]{sim_meixner()}}: the other
+time-scaled processes;
 \item \code{\link[=plot_traj]{plot_traj()}}, \code{\link[=traj_df]{traj_df()}}, \code{\link[=inspection_times]{inspection_times()}}, \code{\link[=plot_plan]{plot_plan()}}.
 }
 }

@@ -244,7 +244,8 @@ degradation data. \emph{Technometrics}, 52(2), 188-197.
 }
 \seealso{
 \itemize{
-\item \code{\link[=sim_gamma]{sim_gamma()}}, \code{\link[=sim_wiener]{sim_wiener()}}: the other time-scaled processes;
+\item \code{\link[=sim_gamma]{sim_gamma()}}, \code{\link[=sim_wiener]{sim_wiener()}}, \code{\link[=sim_vg]{sim_vg()}}, \code{\link[=sim_meixner]{sim_meixner()}}: the other
+time-scaled processes;
 \item \code{\link[=plot_traj]{plot_traj()}}, \code{\link[=traj_df]{traj_df()}}, \code{\link[=inspection_times]{inspection_times()}}, \code{\link[=plot_plan]{plot_plan()}}.
 }
 }

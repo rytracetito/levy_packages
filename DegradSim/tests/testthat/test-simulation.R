@@ -201,3 +201,59 @@ test_that("the method is checked, type only with Series", {
   for (f in with_bridge) expect_identical(attr(f(method = "Bridge"), "method"), "Bridge")
   for (f in no_bridge) expect_error(f(method = "Bridge"), "no bridge is available")
 })
+
+test_that("the time-scaled VG and Meixner processes have the right moments at t = 10", {
+  set.seed(31)
+  v <- last_values(sim_vg(tg, theta = 0.5, sigma = 1.2, A = A15, n_traj = 4000))
+  expect_equal(mean(v), 0.5 * A15(10), tolerance = 0.04)
+  expect_equal(var(v), (1.44 + 0.25) * A15(10), tolerance = 0.06)
+  v <- last_values(sim_meixner(tg, a = 1, b = 0.3, m = 0.2, A = A15, n_traj = 2000))
+  expect_equal(mean(v), (0.2 + tan(0.15)) * A15(10), tolerance = 0.03)
+  expect_equal(var(v), A15(10) / (2 * cos(0.15)^2), tolerance = 0.08)
+})
+
+test_that("an increment of the time-scaled VG and Meixner processes has the distribution of Y over A(t) - A(s)", {
+  set.seed(32)
+  h <- A15(5) - A15(2)
+  x <- sim_vg(c(0, 2, 5), theta = 0.5, sigma = 1.2, A = A15, n_traj = 3000)
+  y <- sim_vg(c(0, h), theta = 0.5, sigma = 1.2, nu = 1, n_traj = 3000)
+  expect_gt(ks.test(x[3, -1] - x[2, -1], y[2, -1])$p.value, 0.01)
+  x <- sim_vg(c(0, 2, 5), theta = 0.5, sigma = 1.2, A = A15, increments = "difference", n_traj = 3000)
+  expect_gt(ks.test(x[3, -1] - x[2, -1], y[2, -1])$p.value, 0.01)
+  x <- sim_meixner(c(0, 2, 5), a = 1, b = 0.3, m = 0.2, A = A15, n_traj = 2000)
+  y <- sim_meixner(c(0, h), a = 1, b = 0.3, d = 1, m = 0.2, n_traj = 2000)
+  expect_gt(ks.test(x[3, -1] - x[2, -1], y[2, -1])$p.value, 0.01)
+})
+
+test_that("A(t) = c t gives back the VG and Meixner processes", {
+  for (f in list(
+    list(function() sim_vg(tg, theta = 2 * 0.5, sigma = sqrt(2) * 1.2, nu = 1 / 2),
+         function() sim_vg(tg, theta = 0.5, sigma = 1.2, A = function(t) 2 * t)),
+    list(function() sim_meixner(tg, a = 1, b = 0.3, d = 1.5, m = 1.5 * 0.2),
+         function() sim_meixner(tg, a = 1, b = 0.3, m = 0.2, A = function(t) 1.5 * t)))) {
+    set.seed(33)
+    y1 <- unclass(f[[1]]())[, 2]
+    set.seed(33)
+    y2 <- unclass(f[[2]]())[, 2]
+    expect_equal(y1, y2)
+  }
+})
+
+test_that("time-scaled VG and Meixner: zero increments where A is constant, model stored, errors", {
+  set.seed(34)
+  A <- function(t) pmin(t, 3)
+  for (x in list(sim_vg(tg, theta = 0.5, sigma = 1, A = A), sim_meixner(tg, a = 1, b = 0.3, m = 0.2, A = A))) {
+    expect_true(all(diff(x[tg >= 3, "X1"]) == 0))
+  }
+  x <- sim_vg(tg, theta = 0.5, sigma = 1.2, A = A15)
+  expect_equal(attr(x, "model"), "time-scaled variance-gamma")
+  expect_equal(attr(x, "parameters"), c(theta = 0.5, sigma = 1.2))
+  x <- sim_meixner(tg, a = 1, b = 0.3, m = 0.2, A = A15)
+  expect_equal(attr(x, "model"), "time-scaled Meixner")
+  expect_equal(attr(x, "parameters"), c(a = 1, b = 0.3, m = 0.2))
+  expect_error(sim_vg(tg, theta = 0.5, sigma = 1.2, nu = 1, A = A15), "not both")
+  expect_error(sim_meixner(tg, a = 1, b = 0.3, d = 1, m = 0.2, A = A15), "not both")
+  expect_error(sim_vg(tg, theta = 0.5, sigma = 1.2), "nu is missing")
+  expect_error(sim_meixner(tg, a = 1, b = 0.3, m = 0.2), "d is missing")
+  expect_error(sim_vg(tg, theta = 0.5, sigma = 1.2, A = function(t) -t), "non-decreasing")
+})
