@@ -42,7 +42,7 @@ previous maintenance (ARD1) or since time 0 (ARDinf).}
 }}
 
 \item{scheme}{Observation scheme: \code{"complete"} (default), \code{"before"},
-\code{"after"} or \code{"general"}, see the section Observation schemes.}
+\code{"after"}, \code{"general"} or \code{"jumps"} (ARDinf only), see the section Observation schemes.}
 
 \item{n_traj}{Number of trajectories when \code{t} is a vector of times.}
 }
@@ -54,7 +54,9 @@ trajectory, with the columns
 \item \code{X}: level \eqn{Y_t} of the maintained system;
 \item \code{position}: \code{"inspection"} for an inspection between two maintenances
 (or at time 0), \code{"before"} just before a maintenance, \code{"after"} just
-after a maintenance. The values present depend on \code{scheme}.
+after a maintenance, \code{"jump"} for a jump (scheme \code{"jumps"}: one row per
+maintenance, with \code{t} the maintenance time and \code{X} the jump). The
+values present depend on \code{scheme}.
 }
 
 The attributes \code{model}, \code{parameters} and \code{method} are those of the
@@ -133,7 +135,12 @@ none, which gives the four observation schemes of Leroy (2024, section
 \item \code{"after"}: just after each maintenance, not just before;
 \item \code{"general"}: neither just before nor just after: only the inspection
 times. An inspection time equal to a maintenance time is then not
-observed.
+observed;
+\item \code{"jumps"}, only with \code{effect = "ARDinf"} (zero observation scheme of
+Bautista et al., 2026): only the jumps
+\eqn{Y_{\tau_j^+} - Y_{\tau_j^-}} are observed, no level. The inspection
+times \code{t} are then only used to simulate the underlying process (and to
+draw it).
 }
 }
 
@@ -262,6 +269,14 @@ ggplot2::ggplot(data.frame(v), ggplot2::aes(v)) +
   ggplot2::stat_function(fun = function(x) dnorm(x, 0.25 * 5 + 5, 1.5 * sqrt(0.25^2 * 5 + 5)),
                          colour = "red") +
   ggplot2::labs(x = "Y(10-)", y = "Density", title = "ARDinf: level just before the second maintenance")
+
+# 16. ARDinf, zero observation scheme (Bautista et al., 2026): only the jumps
+#     are observed, one row per maintenance
+set.seed(5)
+y <- sim_maintained(t, tau = c(5, 10, 15), rho = 0.75, sim = sim_wiener, mu = 1, sigma = 1.5,
+                    effect = "ARDinf", scheme = "jumps")
+y[[1]]
+plot_traj(y)
 }
 \references{
 Mercier, S. and Castro, I. T. (2019). Stochastic comparisons of imperfect

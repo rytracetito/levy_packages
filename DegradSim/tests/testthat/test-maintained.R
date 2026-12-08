@@ -159,3 +159,18 @@ test_that("plot_traj draws the ARDinf system through the observed levels", {
     expect_true(any(abs(ligne$t - pts$t[r]) < 1e-12 & abs(ligne$X - pts$X[r]) < 1e-10))
   }
 })
+
+test_that("scheme jumps: only with ARDinf, one jump per maintenance equal to the complete scheme's jump", {
+  expect_error(sim_maintained(tm, tau, rho = 0.5, sim = sim_wiener, mu = 1, sigma = 1, scheme = "jumps"), "only with effect")
+  set.seed(17); yc <- sim_maintained(tm, tau, rho = 0.6, sim = sim_wiener, mu = 1, sigma = 1, effect = "ARDinf", n_traj = 2)
+  set.seed(17); yj <- sim_maintained(tm, tau, rho = 0.6, sim = sim_wiener, mu = 1, sigma = 1, effect = "ARDinf", n_traj = 2, scheme = "jumps")
+  for (k in 1:2) {
+    d <- yc[[k]]
+    expect_equal(yj[[k]]$t, tau)
+    expect_equal(yj[[k]]$position, rep("jump", 3))
+    expect_equal(yj[[k]]$X, d$X[d$position == "after"] - d$X[d$position == "before"])
+  }
+  expect_null(attr(yj, "dx"))
+  expect_s3_class(plot_traj(yj), "ggplot")
+  expect_output(print(yj), "jumps")
+})

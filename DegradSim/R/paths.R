@@ -234,6 +234,18 @@ plot_traj <- function(x, title = NULL, underlying = FALSE) {
   if (underlying) {
     p <- p + ggplot2::geom_line(data = traj_df(u), colour = "grey70", linetype = "dashed")
   }
+  if (identical(m$scheme, "jumps")) {
+    # schéma « jumps » : seuls les sauts sont observés, dessinés en rouge sur la trajectoire non observée
+    s <- do.call(rbind, lapply(seq_along(u), function(k) {
+      l <- y[y$id == k, ]
+      data.frame(id = k, t = m$tau, X = l$X[l$position == "before"], Xend = l$X[l$position == "after"])
+    }))
+    return(p + ggplot2::geom_path(data = y, colour = "grey70") +
+             ggplot2::geom_segment(data = s, ggplot2::aes(xend = t, yend = Xend), colour = "#C51B2A", linewidth = 0.9,
+                                   arrow = ggplot2::arrow(length = ggplot2::unit(0.15, "cm"))) +
+             ggplot2::labs(title = title, subtitle = "Observed: the jumps only (in red)", x = "Time", y = "Degradation") +
+             ggplot2::theme_minimal())
+  }
   p + ggplot2::geom_path(data = y, colour = "grey40") +
     ggplot2::geom_point(data = d, ggplot2::aes(colour = position), size = 1.2) +
     ggplot2::scale_colour_manual(values = c(inspection = "black", before = "#D55E00", after = "#0072B2"),

@@ -62,7 +62,12 @@
 #' * `"after"`: just after each maintenance, not just before;
 #' * `"general"`: neither just before nor just after: only the inspection
 #'   times. An inspection time equal to a maintenance time is then not
-#'   observed.
+#'   observed;
+#' * `"jumps"`, only with `effect = "ARDinf"` (zero observation scheme of
+#'   Bautista et al., 2026): only the jumps
+#'   \eqn{Y_{\tau_j^+} - Y_{\tau_j^-}} are observed, no level. The inspection
+#'   times `t` are then only used to simulate the underlying process (and to
+#'   draw it).
 #'
 #' @section Exact simulation:
 #' The underlying process \eqn{X} is simulated by the function `sim`, with its
@@ -99,7 +104,7 @@
 #'   * `"ARD1"` (default): arithmetic reduction of degradation of order 1;
 #'   * `"ARDinf"`: arithmetic reduction of degradation of infinite order.
 #' @param scheme Observation scheme: `"complete"` (default), `"before"`,
-#'   `"after"` or `"general"`, see the section Observation schemes.
+#'   `"after"`, `"general"` or `"jumps"` (ARDinf only), see the section Observation schemes.
 #' @param n_traj Number of trajectories when `t` is a vector of times.
 #'
 #' @return An object of class `DegradSim`: a list with one data frame per
@@ -108,7 +113,9 @@
 #'   * `X`: level \eqn{Y_t} of the maintained system;
 #'   * `position`: `"inspection"` for an inspection between two maintenances
 #'     (or at time 0), `"before"` just before a maintenance, `"after"` just
-#'     after a maintenance. The values present depend on `scheme`.
+#'     after a maintenance, `"jump"` for a jump (scheme `"jumps"`: one row per
+#'     maintenance, with `t` the maintenance time and `X` the jump). The
+#'     values present depend on `scheme`.
 #'
 #'   The attributes `model`, `parameters` and `method` are those of the
 #'   underlying process; the attribute `maintenance` gives `effect`, `rho`,
@@ -246,10 +253,19 @@
 #'   ggplot2::stat_function(fun = function(x) dnorm(x, 0.25 * 5 + 5, 1.5 * sqrt(0.25^2 * 5 + 5)),
 #'                          colour = "red") +
 #'   ggplot2::labs(x = "Y(10-)", y = "Density", title = "ARDinf: level just before the second maintenance")
+#'
+#' # 16. ARDinf, zero observation scheme (Bautista et al., 2026): only the jumps
+#' #     are observed, one row per maintenance
+#' set.seed(5)
+#' y <- sim_maintained(t, tau = c(5, 10, 15), rho = 0.75, sim = sim_wiener, mu = 1, sigma = 1.5,
+#'                     effect = "ARDinf", scheme = "jumps")
+#' y[[1]]
+#' plot_traj(y)
 #' @export
 sim_maintained <- function(t, tau, rho, sim, ..., effect = "ARD1", scheme = "complete", n_traj = 1) {
   effect <- match.arg(effect, c("ARD1", "ARDinf"))
-  scheme <- match.arg(scheme, c("complete", "before", "after", "general"))
+  scheme <- match.arg(scheme, c("complete", "before", "after", "general", "jumps"))
+  if (scheme == "jumps" && effect != "ARDinf") stop("the scheme \"jumps\" is available only with effect = \"ARDinf\"")
   if (!is.function(sim)) stop("sim must be a simulation function of the package, for instance sim_wiener")
   if (!is.numeric(rho) || length(rho) != 1 || is.na(rho) || rho < 0 || rho > 1) {
     stop("rho must be a number between 0 and 1")
@@ -265,16 +281,19 @@ sim_maintained <- function(t, tau, rho, sim, ..., effect = "ARD1", scheme = "com
   x <- sim(grids, ...)
   underlying <- lapply(as_path_list(x), function(p) data.frame(t = p$t, X = p$X))
   kept <- switch(scheme, complete = c("inspection", "before", "after"), before = c("inspection", "before"),
-                 after = c("inspection", "after"), general = "inspection")
+                 after = c("inspection", "after"), general = "inspection", jumps = NULL)
   paths <- lapply(seq_along(plans), function(k) {
     d <- maintained_levels(underlying[[k]], tau, rho, effect)
+    if (scheme == "jumps") {
+      return(data.frame(t = tau, X = d$X[d$position == "after"] - d$X[d$position == "before"], position = "jump"))
+    }
     d <- d[d$position %in% kept, ]
     rownames(d) <- NULL
     d
   })
   class(paths) <- "DegradSim"
   dx <- attr(x, "dx")
-  if (!is.null(dx)) {
+  if (!is.null(dx) && scheme != "jumps") {
     attr(paths, "dx") <- lapply(seq_along(paths), function(k) maintained_dx(paths[[k]], underlying[[k]], dx[[k]], tau, rho, effect))
   }
   for (a in c("model", "parameters", "method", "A", "jumps")) attr(paths, a) <- attr(x, a)
