@@ -249,7 +249,7 @@ wiener_ard1_mle <- function(x, tau = NULL, scheme = NULL, rho_interval = c(-2, 3
 
 # Observations d'une trajectoire : accroissements sans maintenance (dt, dy) et sauts observés autour
 # de chaque maintenance, selon le schéma (Leroy, 2024, section 2.2)
-ard1_data <- function(d, tau, scheme, k) {
+ard1_data <- function(d, tau, scheme, k, effect = "ARD1") {
   if (!all(c("t", "X") %in% names(d))) stop("trajectory ", k, ": the columns t and X are needed")
   t <- d$t
   y <- d$X
@@ -306,14 +306,16 @@ ard1_data <- function(d, tau, scheme, k) {
     start <- c(1, nxt[-length(nxt)])
     out$jump <- y[nxt] - y[prv]
     out$past <- y[prv] - y[start]
+    out$y_prev <- y[prv]
     out$d_last <- tau - t[prv]
   } else {
-    if (prv[1] == 1) {
+    if (effect == "ARD1" && prv[1] == 1) {
       stop("trajectory ", k, ": the general scheme needs at least one inspection between two maintenances")
     }
     start <- c(1, nxt[-length(nxt)])
     out$jump <- y[nxt] - y[prv]
     out$past <- y[prv] - y[start]
+    out$y_prev <- y[prv]
     out$d_next <- t[nxt] - tau
     out$d_last <- tau - t[prv]
   }

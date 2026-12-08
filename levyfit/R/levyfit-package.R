@@ -22,15 +22,16 @@
 #' | Function | Process | Parameters | Computation |
 #' |---|---|---|---|
 #' | [wiener_ard1_mle()] | Wiener with ARD1 maintenance | `mu`, `sigma2`, `rho`, `s2` | profile likelihood in `rho` |
+#' | [wiener_ardinf_mle()] | Wiener with ARDinf maintenance | `mu`, `sigma2`, `rho`, `s2` | closed forms (schemes jumps, complete, before), profile likelihood in `rho` (after, general) |
 #'
-#' [wiener_ard1_mle()] takes the data simulated by
+#' [wiener_ard1_mle()] and [wiener_ardinf_mle()] take the data simulated by
 #' `DegradSim::sim_maintained()` (levels observed at inspections and, according
-#' to the observation scheme, just before and/or just after the maintenances)
-#' and has no confidence intervals.
+#' to the observation scheme, just before and/or just after the maintenances,
+#' or only the jumps for [wiener_ardinf_mle()]) and have no confidence intervals.
 #'
 #' `s2` and `eta_unbiased` are the unbiased versions of `sigma2` and `eta`
-#' (for [wiener_ard1_mle()], `s2` is exactly unbiased in the complete scheme
-#' only, see its section Bias).
+#' (for [wiener_ard1_mle()] and [wiener_ardinf_mle()], `s2` is exactly
+#' unbiased only when `rho` is known, see their section Bias).
 #' Every other estimation function returns the point estimates and, with
 #' `ci = TRUE`, asymptotic confidence intervals. [increments_data()] gives the
 #' data by their increments

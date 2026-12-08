@@ -27,17 +27,18 @@ Estimation of the parameters:\tabular{llll}{
 Estimation with imperfect maintenance actions:\tabular{llll}{
    Function \tab Process \tab Parameters \tab Computation \cr
    \code{\link[=wiener_ard1_mle]{wiener_ard1_mle()}} \tab Wiener with ARD1 maintenance \tab \code{mu}, \code{sigma2}, \code{rho}, \code{s2} \tab profile likelihood in \code{rho} \cr
+   \code{\link[=wiener_ardinf_mle]{wiener_ardinf_mle()}} \tab Wiener with ARDinf maintenance \tab \code{mu}, \code{sigma2}, \code{rho}, \code{s2} \tab closed forms (schemes jumps, complete, before), profile likelihood in \code{rho} (after, general) \cr
 }
 
 
-\code{\link[=wiener_ard1_mle]{wiener_ard1_mle()}} takes the data simulated by
+\code{\link[=wiener_ard1_mle]{wiener_ard1_mle()}} and \code{\link[=wiener_ardinf_mle]{wiener_ardinf_mle()}} take the data simulated by
 \code{DegradSim::sim_maintained()} (levels observed at inspections and, according
-to the observation scheme, just before and/or just after the maintenances)
-and has no confidence intervals.
+to the observation scheme, just before and/or just after the maintenances,
+or only the jumps for \code{\link[=wiener_ardinf_mle]{wiener_ardinf_mle()}}) and have no confidence intervals.
 
 \code{s2} and \code{eta_unbiased} are the unbiased versions of \code{sigma2} and \code{eta}
-(for \code{\link[=wiener_ard1_mle]{wiener_ard1_mle()}}, \code{s2} is exactly unbiased in the complete scheme
-only, see its section Bias).
+(for \code{\link[=wiener_ard1_mle]{wiener_ard1_mle()}} and \code{\link[=wiener_ardinf_mle]{wiener_ardinf_mle()}}, \code{s2} is exactly
+unbiased only when \code{rho} is known, see their section Bias).
 Every other estimation function returns the point estimates and, with
 \code{ci = TRUE}, asymptotic confidence intervals. \code{\link[=increments_data]{increments_data()}} gives the
 data by their increments
