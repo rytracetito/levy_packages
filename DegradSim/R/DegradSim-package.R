@@ -219,7 +219,9 @@
 #' 3. choose the effect of the maintenance and its efficiency \eqn{\rho}. With
 #'    the ARD1 effect (arithmetic reduction of degradation of order 1, Mercier
 #'    and Castro, 2019), each maintenance removes the proportion \eqn{\rho} of
-#'    the degradation accumulated since the previous maintenance;
+#'    the degradation accumulated since the previous maintenance; with the
+#'    ARDinf effect (infinite order, `effect = "ARDinf"`, Bautista et al.,
+#'    2026), it removes the proportion \eqn{\rho} of the whole degradation;
 #' 4. choose the observation scheme: levels observed just before and/or just
 #'    after each maintenance, or neither (Leroy, 2024).
 #'
@@ -361,6 +363,12 @@
 #' Processes*. Chapman and Hall, New York.
 #'
 #' **Imperfect maintenance**
+#'
+#' Bautista, L., Castro, I. T., Bérenguer, C., Gaudoin, O. and Doyen, L. (2026).
+#' Parameter estimation in an ARD\eqn{_\infty} Wiener degradation and
+#' maintenance model under different observation schemes. *Proceedings of the
+#' Institution of Mechanical Engineers, Part O: Journal of Risk and
+#' Reliability*, 240(1), 261-277. \doi{10.1177/1748006X251348825}
 #'
 #' Mercier, S. and Castro, I. T. (2019). Stochastic comparisons of imperfect
 #' maintenance models for a gamma deteriorating system. *European Journal of

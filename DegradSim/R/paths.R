@@ -228,7 +228,7 @@ plot_traj <- function(x, title = NULL, underlying = FALSE) {
              ggplot2::theme_minimal())
   }
   u <- attr(x, "underlying")
-  y <- do.call(rbind, lapply(seq_along(u), function(k) cbind(id = k, maintained_levels(u[[k]], m$tau, m$rho))))
+  y <- do.call(rbind, lapply(seq_along(u), function(k) cbind(id = k, maintained_levels(u[[k]], m$tau, m$rho, m$effect))))
   p <- ggplot2::ggplot(mapping = ggplot2::aes(x = t, y = X, group = id)) +
     ggplot2::geom_vline(xintercept = m$tau, linetype = "dotted", colour = "grey60")
   if (underlying) {

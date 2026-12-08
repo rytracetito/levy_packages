@@ -26,8 +26,8 @@ the last inspection time of each trajectory. They are the same for all the
 trajectories and need not be regular.}
 
 \item{rho}{Efficiency of the maintenance, \eqn{0 \le \rho \le 1}: proportion
-of the degradation accumulated since the previous maintenance removed by
-each maintenance.}
+of the degradation removed by each maintenance, accumulated since the
+previous maintenance (ARD1) or since time 0 (ARDinf).}
 
 \item{sim}{Simulation function of the underlying process, for instance
 \code{\link[=sim_wiener]{sim_wiener()}} or \code{\link[=sim_gamma]{sim_gamma()}}.}
@@ -35,8 +35,11 @@ each maintenance.}
 \item{...}{Arguments of \code{sim}: the parameters of the process (for instance
 \code{mu} and \code{sigma} for \code{\link[=sim_wiener]{sim_wiener()}}), and possibly \code{A} and \code{method}.}
 
-\item{effect}{Effect of the maintenance. Only \code{"ARD1"} is currently
-available.}
+\item{effect}{Effect of the maintenance, see the section Model:
+\itemize{
+\item \code{"ARD1"} (default): arithmetic reduction of degradation of order 1;
+\item \code{"ARDinf"}: arithmetic reduction of degradation of infinite order.
+}}
 
 \item{scheme}{Observation scheme: \code{"complete"} (default), \code{"before"},
 \code{"after"} or \code{"general"}, see the section Observation schemes.}
@@ -68,7 +71,7 @@ Simulates exactly, at given inspection times, one or several trajectories of
 a system that degrades according to a process of the package (gamma,
 Wiener, inverse Gaussian, ...) and undergoes imperfect maintenance actions
 at given times. The effect of maintenance is an arithmetic reduction of
-degradation of order 1 (ARD1).
+degradation of order 1 (ARD1) or of infinite order (ARDinf).
 }
 \section{Model}{
 
@@ -95,9 +98,25 @@ With \eqn{\rho = 0} the maintenance has no effect (\eqn{Y = X}, "as bad as
 old"); with \eqn{\rho = 1} the degradation accumulated since the previous
 maintenance is entirely removed.
 
-Between two maintenances, the increments of \eqn{Y} are those of \eqn{X}:
-they have the distribution of the increments of the underlying process.
-For a gamma or inverse Gaussian process, \eqn{Y} stays non-negative.
+\strong{ARDinf effect} (\code{effect = "ARDinf"}; Mercier and Castro, 2019; Bautista
+et al., 2026). Each maintenance removes a proportion \eqn{\rho \in [0, 1]}
+of the \strong{whole} degradation, accumulated since time 0:
+\deqn{Y_{\tau_j^+} = (1 - \rho)\, Y_{\tau_j^-},}
+and between two maintenances the system degrades again according to
+\eqn{X}: \eqn{Y_t = Y_{\tau_j^+} + X_t - X_{\tau_j}} for
+\eqn{\tau_j < t < \tau_{j+1}}, with \eqn{Y_t = X_t} before the first
+maintenance. Hence, with \eqn{X_{\tau_0} = 0},
+\deqn{Y_{\tau_j^-} = \sum_{i=1}^{j} (1 - \rho)^{j-i} (X_{\tau_i} - X_{\tau_{i-1}}),}
+the jump at the \eqn{j}-th maintenance is
+\deqn{Y_{\tau_j^+} - Y_{\tau_j^-} = -\rho\, Y_{\tau_j^-},}
+and \eqn{Y_t = X_t + \sum_{i \le j} (Y_{\tau_i^+} - Y_{\tau_i^-})} after the
+\eqn{j}-th maintenance. With \eqn{\rho = 0} the maintenance has no effect;
+with \eqn{\rho = 1} each maintenance brings the system back to the level 0.
+
+Between two maintenances, the increments of \eqn{Y} are those of \eqn{X}
+(for both effects): they have the distribution of the increments of the
+underlying process. For a gamma or inverse Gaussian process, \eqn{Y} stays
+non-negative.
 }
 
 \section{Observation schemes}{
@@ -210,11 +229,50 @@ all.equal(y0[[1]]$X[y0[[1]]$position != "after"],
           attr(y0, "underlying")[[1]]$X)
 y1 <- sim_maintained(t, tau = c(5, 10, 15), rho = 1, sim = sim_gamma, a = 1, b = 1)
 plot_traj(y1, underlying = TRUE)
+
+# 12. ARDinf effect: each maintenance removes a proportion rho of the whole
+#     degradation (Bautista et al., 2026, Wiener process)
+set.seed(3)
+y <- sim_maintained(t, tau = c(5, 10, 15), rho = 0.75, sim = sim_wiener, mu = 1, sigma = 1.5,
+                    effect = "ARDinf")
+y
+plot_traj(y, underlying = TRUE)
+
+# 13. ARDinf: each jump is -rho times the level just before the maintenance
+d <- y[[1]]
+d$X[d$position == "after"] - d$X[d$position == "before"]
+-0.75 * d$X[d$position == "before"]
+
+# 14. ARD1 and ARDinf on the same underlying trajectory
+for (e in c("ARD1", "ARDinf")) {
+  set.seed(4)
+  y <- sim_maintained(t, tau = c(5, 10, 15), rho = 0.5, sim = sim_gamma, a = 1, b = 1, effect = e)
+  print(plot_traj(y, paste("Effect", e), underlying = TRUE))
+}
+
+# 15. ARDinf, Wiener process: histogram of the level just before the second
+#     maintenance and its exact density, normal with mean
+#     mu ((1 - rho) 5 + 5) and variance sigma^2 ((1 - rho)^2 5 + 5)
+y <- sim_maintained(t, tau = c(5, 10, 15), rho = 0.75, sim = sim_wiener, mu = 1, sigma = 1.5,
+                    effect = "ARDinf", n_traj = 3000)
+v <- sapply(y, function(d) d$X[d$t == 10 & d$position == "before"])
+ggplot2::ggplot(data.frame(v), ggplot2::aes(v)) +
+  ggplot2::geom_histogram(ggplot2::aes(y = ggplot2::after_stat(density)), bins = 50,
+                          fill = "grey80", colour = "grey50") +
+  ggplot2::stat_function(fun = function(x) dnorm(x, 0.25 * 5 + 5, 1.5 * sqrt(0.25^2 * 5 + 5)),
+                         colour = "red") +
+  ggplot2::labs(x = "Y(10-)", y = "Density", title = "ARDinf: level just before the second maintenance")
 }
 \references{
 Mercier, S. and Castro, I. T. (2019). Stochastic comparisons of imperfect
 maintenance models for a gamma deteriorating system. \emph{European Journal of
 Operational Research}, 273(1), 237-248. \doi{10.1016/j.ejor.2018.06.020}
+
+Bautista, L., Castro, I. T., Bérenguer, C., Gaudoin, O. and Doyen, L. (2026).
+Parameter estimation in an ARD\eqn{_\infty} Wiener degradation and
+maintenance model under different observation schemes. \emph{Proceedings of the
+Institution of Mechanical Engineers, Part O: Journal of Risk and
+Reliability}, 240(1), 261-277. \doi{10.1177/1748006X251348825}
 
 Leroy, M. (2024). \emph{Degradation in Presence of Different Types of
 Maintenance: Modeling, Inference and Decision Making}. PhD thesis,
