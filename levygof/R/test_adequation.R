@@ -69,9 +69,9 @@
 #' the increments is very small (for instance increments over a very short
 #' time step): the simulated sample can then contain values rounded to 0.
 #'
-#' The computing time of the tests HME1 and BE of the gamma model grows as the
-#' square of the number of increments: with more than 2000 increments a
-#' warning is given.
+#' The computing time of the test HME1 of the gamma model grows as the square
+#' of the number of increments: with more than 2000 increments a warning is
+#' given.
 #'
 #' @inherit tests_disponibles references
 #'
@@ -160,7 +160,7 @@ result_row <- function(test, stat, p, cv, reject, message) {
 }
 
 call_test <- function(dx, model, test, alpha, B) {
-  if (model == "HGP" && test %in% c("HME1", "BE") && length(dx) > 2000) {
+  if (model == "HGP" && test == "HME1" && length(dx) > 2000) {
     warning("the computing time of the test ", test, " grows as the square of the number of increments: with ",
             length(dx), " increments, each of the B + 1 evaluations can take minutes", call. = FALSE)
   }

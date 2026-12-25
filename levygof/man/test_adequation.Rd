@@ -85,9 +85,9 @@ then gives their number. This happens for the gamma model when the shape of
 the increments is very small (for instance increments over a very short
 time step): the simulated sample can then contain values rounded to 0.
 
-The computing time of the tests HME1 and BE of the gamma model grows as the
-square of the number of increments: with more than 2000 increments a
-warning is given.
+The computing time of the test HME1 of the gamma model grows as the square
+of the number of increments: with more than 2000 increments a warning is
+given.
 }
 \examples{
 set.seed(1)

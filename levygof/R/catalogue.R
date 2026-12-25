@@ -37,7 +37,8 @@ catalogue <- list(
 #' * `"HME1"`: Henze, Meintanis and Ebner (2012), Laplace transform
 #'   (statistic `gofgamma::HME1`, tuning parameter 1);
 #' * `"BE"`: Betsch and Ebner (2019), characterization by a fixed point
-#'   (statistic `gofgamma::BE`, tuning parameter 1);
+#'   (same statistic as `gofgamma::BE`, tuning parameter 1, computed in a way
+#'   that stays exact when some increments are very small);
 #' * `"VGE"`: test of Villasenor and Gonzalez-Estrada (2015), ratio of two
 #'   variance estimators (function `goft::gamma_test`), with a p-value by
 #'   parametric bootstrap;

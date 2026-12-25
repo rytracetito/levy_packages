@@ -287,7 +287,13 @@ test_that("a gamma bootstrap replication rounded to 0 is left out instead of sto
   expect_true(is.finite(r$p.value))
 })
 
-test_that("HME1 and BE warn on many increments", {
+test_that("BE stays exact with very small increments", {
+  # valeurs de référence : formule de gofgamma::BE calculée avec 700 chiffres
+  expect_equal(gamma_BE(c(1e-60, 1e-20, 1e-3, 0.4, 2), 0.1), 0.404714052081149, tolerance = 1e-12)
+  expect_equal(gamma_BE(c(1e-12, 1e-12, 0.05, 1, 3), 0.3), 0.427731153460762, tolerance = 1e-12)
+})
+
+test_that("HME1 warns on many increments", {
   set.seed(1)
   expect_warning(test_adequation(rgamma(2001, 2), "HGP", "HME1", B = 1), "square of the number of increments")
 })

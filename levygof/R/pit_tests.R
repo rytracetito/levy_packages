@@ -175,11 +175,27 @@ boot_stats <- function(stats, B, one) {
 # T_obs calculée test par test : une statistique impossible à calculer ne fait échouer que son test
 obs_stats <- function(stats, f) lapply(stats, function(s) tryCatch(f(s), error = function(e) e))
 
+# Statistique de Betsch et Ebner (réglage a = 1), la même que gofgamma::BE. gofgamma développe le carré en
+# termes en 1/x, qui perdent toute précision quand un accroissement est minuscule. Ici l'intégrale du carré
+# est calculée entre deux données triées, où la fonction intégrée est (p + q u / h)^2 exp(-g - u), 0 < u < h.
+gamma_BE <- function(y, k) {
+  x <- pmax(sort(y), 1e-300)
+  g <- c(0, x)
+  h <- pmax(diff(c(g, Inf)), 1e-300)
+  pente <- c(rev(cumsum(rev(1 - (k - 1) / x))), 0)
+  p <- c(0, cumsum(x - k)) + g * pente
+  q <- c(diff(g) * pente[seq_along(x)], 0)
+  I0 <- stats::pgamma(h, 1)
+  I1 <- stats::pgamma(h, 2) / h
+  I2 <- 2 * stats::pgamma(h, 3) / h / h
+  sum(exp(-g) * (p^2 * I0 + 2 * p * q * I1 + q^2 * I2)) / length(x)
+}
+
 # Tests de gofgamma (HME1, BE, KS, CvM, AD, Watson) : chaque test refait ligne pour ligne
 # gofgamma::test.HME1, test.BE, test.KS, test.CM, test.AD et test.WA (avec gofgamma::crit.values), avec son
 # propre bootstrap : même statistique, même valeur critique et même décision. Les statistiques simulées
 # sont gardées pour donner aussi la p-valeur.
-gamma_stats <- list(HME1 = function(y, k) gofgamma::HME1(y, k, 1), BE = function(y, k) gofgamma::BE(y, k, 1),
+gamma_stats <- list(HME1 = function(y, k) gofgamma::HME1(y, k, 1), BE = gamma_BE,
                     KS = function(y, k) gofgamma::KS(y, k), CvM = function(y, k) gofgamma::CM(y, k),
                     AD = function(y, k) gofgamma::AD(y, k), Watson = function(y, k) gofgamma::WA(y, k))
 
