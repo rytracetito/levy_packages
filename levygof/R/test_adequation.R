@@ -10,8 +10,8 @@
 #'   step.
 #' @param model `"HGP"` (gamma process), `"HWP"` (Wiener process),
 #'   `"InvGaus"` (inverse Gaussian process), `"VG"` (variance-gamma process),
-#'   `"Meixner"` (Meixner process) or `"Stable12"` (stable-1/2 subordinator).
-#'   Upper or lower case does not matter.
+#'   `"Meixner"` (Meixner process), `"Stable12"` (stable-1/2 subordinator) or
+#'   `"Cauchy"` (Cauchy process). Upper or lower case does not matter.
 #' @param test Names of the tests to apply; `NULL` (default) applies all the
 #'   tests of the model except the slow test BG of the inverse Gaussian
 #'   model, see [tests_disponibles()].
@@ -113,14 +113,18 @@
 #' # Log-normal increments: not a stable-1/2 subordinator
 #' test_adequation(rlnorm(60), "Stable12", B = 100)
 #'
+#' # 7. Cauchy process (gamma = 0.5, time step 1), then normal increments
+#' test_adequation(rcauchy(100, scale = 0.5), "Cauchy", B = 100)
+#' test_adequation(rnorm(100), "Cauchy", B = 100)
+#'
 #' \donttest{
-#' # 7. Variance-gamma model (slower: estimation and numerical integration
+#' # 8. Variance-gamma model (slower: estimation and numerical integration
 #' #    in each bootstrap replication)
 #' g <- rgamma(100, shape = 1, scale = 1)
 #' dx_vg <- 0.5 * g + 1.5 * sqrt(g) * rnorm(100)
 #' test_adequation(dx_vg, "VG", test = "AD", B = 30)
 #'
-#' # 8. Meixner model (a = 1, b = 1, d = 0.5, m = 0.2)
+#' # 9. Meixner model (a = 1, b = 1, d = 0.5, m = 0.2)
 #' set.seed(1)
 #' gen <- Runuran::pinvd.new(Runuran::udmeixner(alpha = 1, beta = 1, delta = 0.5, mu = 0.2))
 #' test_adequation(Runuran::ur(gen, 100), "Meixner", test = c("KS", "AD"), B = 30)
@@ -228,7 +232,7 @@ progress_tick <- function() {
 progress_units <- function(model, test, B) {
   shared <- intersect(test, switch(model, HWP = names(normal_stats), InvGaus = names(ig_stats),
                                    VG = names(pit_stats), Meixner = names(pit_stats),
-                                   Stable12 = names(levy_stats), character(0)))
+                                   Stable12 = names(levy_stats), Cauchy = names(cauchy_stats), character(0)))
   own <- setdiff(test, shared)
   (if (length(shared)) B else 0) + sum(ifelse(own == "BG", 1, B))
 }

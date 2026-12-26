@@ -45,8 +45,8 @@ bridges and the tests.}
 
 \item{model}{\code{"HGP"} (gamma process), \code{"HWP"} (Wiener process),
 \code{"InvGaus"} (inverse Gaussian process), \code{"VG"} (variance-gamma process),
-\code{"Meixner"} (Meixner process) or \code{"Stable12"} (stable-1/2 subordinator).
-Upper or lower case does not matter.}
+\code{"Meixner"} (Meixner process), \code{"Stable12"} (stable-1/2 subordinator) or
+\code{"Cauchy"} (Cauchy process). Upper or lower case does not matter.}
 
 \item{test}{Names of the tests to apply; \code{NULL} (default) applies all the
 tests of the model except the slow test BG of the inverse Gaussian
@@ -127,8 +127,8 @@ trajectory) followed by the columns of \code{\link[=test_adequation]{test_adequa
 }
 \description{
 Tests whether one or several degradation trajectories come from a given
-Levy process (gamma, Wiener, inverse Gaussian, variance-gamma, Meixner or
-stable-1/2), with unknown parameters. With regular inspections the observed increments
+Levy process (gamma, Wiener, inverse Gaussian, variance-gamma, Meixner,
+stable-1/2 or Cauchy), with unknown parameters. With regular inspections the observed increments
 are tested; with irregular inspections the parameters are estimated, the
 trajectories are resampled on a regular grid by stochastic bridges, and
 the reconstructed increments are tested.
@@ -365,8 +365,19 @@ gof.levy(s2, "Stable12", B = 100)
 # Gamma data tested as a stable-1/2 subordinator: H0 is rejected
 gof.levy(x, "Stable12", B = 100)
 
+# 9. A Cauchy process (gamma = 0.5), regular and irregular inspections
+ch <- DegradSim::sim_cauchy(t100, gamma = 0.5)
+gof.levy(ch, "Cauchy", B = 100)
+gof.levy(ch, "HWP", test = c("SW", "AD"), B = 100)
+
+ch2 <- DegradSim::sim_cauchy(t2, gamma = 0.5)
+gof.levy(ch2, "Cauchy", B = 100)
+
+# Wiener data without drift tested as a Cauchy process: H0 is rejected
+gof.levy(DegradSim::sim_wiener(t100, mu = 0, sigma = 1), "Cauchy", B = 100)
+
 \donttest{
-# 9. Inverse Gaussian (mu = 1, eta = 1) and variance-gamma
+# 10. Inverse Gaussian (mu = 1, eta = 1) and variance-gamma
 #    (theta = 0.5, sigma = 1.5, nu = 1) data on the 400 irregular times of
 #    example 2, tested against several models (slower)
 ig <- DegradSim::sim_ig(t2, mu = 1, eta = 1)
@@ -380,7 +391,7 @@ gof.levy(vg, "HGP", B = 100)
 gof.levy(vg, "InvGaus", B = 100)
 gof.levy(vg, "HWP")
 
-# 10. Meixner model (a = 1, b = 1, d = 0.5, m = 0.2), regular and irregular
+# 11. Meixner model (a = 1, b = 1, d = 0.5, m = 0.2), regular and irregular
 #    inspections; with few increments meixner_mle() may give no estimate,
 #    and the test then stops with a message
 t_reg <- DegradSim::inspection_times("regular", n = 100, tmax = 100)$time

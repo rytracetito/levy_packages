@@ -1,8 +1,8 @@
 #' Goodness-of-fit test of a Levy degradation process
 #'
 #' Tests whether one or several degradation trajectories come from a given
-#' Levy process (gamma, Wiener, inverse Gaussian, variance-gamma, Meixner or
-#' stable-1/2), with unknown parameters. With regular inspections the observed increments
+#' Levy process (gamma, Wiener, inverse Gaussian, variance-gamma, Meixner,
+#' stable-1/2 or Cauchy), with unknown parameters. With regular inspections the observed increments
 #' are tested; with irregular inspections the parameters are estimated, the
 #' trajectories are resampled on a regular grid by stochastic bridges, and
 #' the reconstructed increments are tested.
@@ -31,8 +31,8 @@
 #'   bridges and the tests.
 #' @param model `"HGP"` (gamma process), `"HWP"` (Wiener process),
 #'   `"InvGaus"` (inverse Gaussian process), `"VG"` (variance-gamma process),
-#'   `"Meixner"` (Meixner process) or `"Stable12"` (stable-1/2 subordinator).
-#'   Upper or lower case does not matter.
+#'   `"Meixner"` (Meixner process), `"Stable12"` (stable-1/2 subordinator) or
+#'   `"Cauchy"` (Cauchy process). Upper or lower case does not matter.
 #' @param test Names of the tests to apply; `NULL` (default) applies all the
 #'   tests of the model except the slow test BG of the inverse Gaussian
 #'   model, see [tests_disponibles()].
@@ -335,8 +335,19 @@
 #' # Gamma data tested as a stable-1/2 subordinator: H0 is rejected
 #' gof.levy(x, "Stable12", B = 100)
 #'
+#' # 9. A Cauchy process (gamma = 0.5), regular and irregular inspections
+#' ch <- DegradSim::sim_cauchy(t100, gamma = 0.5)
+#' gof.levy(ch, "Cauchy", B = 100)
+#' gof.levy(ch, "HWP", test = c("SW", "AD"), B = 100)
+#'
+#' ch2 <- DegradSim::sim_cauchy(t2, gamma = 0.5)
+#' gof.levy(ch2, "Cauchy", B = 100)
+#'
+#' # Wiener data without drift tested as a Cauchy process: H0 is rejected
+#' gof.levy(DegradSim::sim_wiener(t100, mu = 0, sigma = 1), "Cauchy", B = 100)
+#'
 #' \donttest{
-#' # 9. Inverse Gaussian (mu = 1, eta = 1) and variance-gamma
+#' # 10. Inverse Gaussian (mu = 1, eta = 1) and variance-gamma
 #' #    (theta = 0.5, sigma = 1.5, nu = 1) data on the 400 irregular times of
 #' #    example 2, tested against several models (slower)
 #' ig <- DegradSim::sim_ig(t2, mu = 1, eta = 1)
@@ -350,7 +361,7 @@
 #' gof.levy(vg, "InvGaus", B = 100)
 #' gof.levy(vg, "HWP")
 #'
-#' # 10. Meixner model (a = 1, b = 1, d = 0.5, m = 0.2), regular and irregular
+#' # 11. Meixner model (a = 1, b = 1, d = 0.5, m = 0.2), regular and irregular
 #' #    inspections; with few increments meixner_mle() may give no estimate,
 #' #    and the test then stops with a message
 #' t_reg <- DegradSim::inspection_times("regular", n = 100, tmax = 100)$time
@@ -466,7 +477,8 @@ estimate_parameters <- function(traj, model, dx) {
     InvGaus = levyfit::ig_mle(d),
     VG      = levyfit::vg_mle(d),
     Meixner = levyfit::meixner_mle(d),
-    Stable12 = levyfit::stable12_mle(d)
+    Stable12 = levyfit::stable12_mle(d),
+    Cauchy = levyfit::cauchy_mle(d)
   ))
   if (anyNA(p)) {
     stop("estimation impossible for the model ", model, ", the bridge cannot be built: ", attr(p, "message"), call. = FALSE)
@@ -477,7 +489,8 @@ estimate_parameters <- function(traj, model, dx) {
     InvGaus = p[c("mu", "eta")],
     VG      = p[c("theta", "sigma", "nu")],
     Meixner = p[c("a", "b", "d", "m")],
-    Stable12 = p["c"]
+    Stable12 = p["c"],
+    Cauchy = p["gamma"]
   )
 }
 
@@ -505,7 +518,9 @@ bridge_trajectories <- function(traj, model, par, method, option = 1, digits = N
     Meixner = levyBridge::meixner_resampling(d, theta = par, method = method, digits = digits,
                                              common_step = cs, option = option),
     Stable12 = levyBridge::stable12_resampling(d, theta = par, method = method, digits = digits,
-                                               common_step = cs, option = option)
+                                               common_step = cs, option = option),
+    Cauchy = levyBridge::cauchy_resampling(d, theta = par, method = method, digits = digits,
+                                           common_step = cs, option = option)
   )
 }
 

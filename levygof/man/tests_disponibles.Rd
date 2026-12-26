@@ -10,8 +10,8 @@ tests_disponibles(model = NULL)
 \item{model}{\code{NULL} (default) for all the models, or one model: \code{"HGP"}
 (gamma process), \code{"HWP"} (Wiener process), \code{"InvGaus"} (inverse Gaussian
 process), \code{"VG"} (variance-gamma process), \code{"Meixner"} (Meixner
-process) or \code{"Stable12"} (stable-1/2 subordinator). Upper or lower case
-does not matter.}
+process), \code{"Stable12"} (stable-1/2 subordinator) or \code{"Cauchy"} (Cauchy
+process). Upper or lower case does not matter.}
 }
 \value{
 With \code{model = NULL}, a named list with one vector of test names
@@ -24,7 +24,7 @@ each model.
 \section{The tests}{
 
 \strong{Common bootstrap.} For the Wiener, inverse Gaussian (all the tests
-except BG), variance-gamma, Meixner and stable-1/2 models, the tests of
+except BG), variance-gamma, Meixner, stable-1/2 and Cauchy models, the tests of
 a same model use the same \code{B} bootstrap samples: each sample is simulated
 and estimated once, and all the statistics are computed on it. The p-value
 of each test has the same distribution as with a bootstrap of its own; the
@@ -229,6 +229,47 @@ These statistics do not change when the increments are multiplied by a
 constant. The parametric bootstrap therefore draws samples of scale 1, whose
 scale is estimated again. LM is a double sum over the sample: its cost
 grows as \eqn{n^2}, times \eqn{B + 1}.
+
+\strong{Cauchy process (\code{"Cauchy"})}, whose increments follow the Cauchy
+distribution of location 0 and scale \eqn{\gamma \Delta}. The scale is
+estimated by maximum likelihood (\code{\link[levyfit:cauchy_mle]{levyfit::cauchy_mle()}}), and the tests use
+the increments \eqn{W_1, \dots, W_n} divided by this estimate. The location is
+known, equal to 0: except for EEK, it is not estimated, unlike in the
+articles below, whose tables of critical values therefore do not apply. H0
+is rejected for the large values of each statistic.
+\itemize{
+\item \code{"KS"}, \code{"CvM"}, \code{"AD"}: Kolmogorov-Smirnov, Cramer-von Mises and
+Anderson-Darling statistics;
+\item \code{"GH"}: Gürtler and Henze (2000), distance between the empirical
+characteristic function \eqn{\varphi_n} of the \eqn{W_j} and the one of the
+Cauchy distribution,
+\deqn{GH = n \int_{-\infty}^{\infty} \big|\varphi_n(t) - e^{-|t|}\big|^2 e^{-5 |t|}\, dt}
+(tuning parameter 5, the choice of Ebner, Eid and Klar, 2024);
+\item \code{"Energy"}: Yang (2012), energy distance. With \eqn{X} and \eqn{X'}
+independent standard Cauchy variables and \eqn{s = 1/3},
+\deqn{Energy = n \Big(\frac{2}{n} \sum_j E|W_j - X|^s - E|X - X'|^s
+  - \frac{1}{n^2} \sum_{j,k} |W_j - W_k|^s\Big),}
+the expectations being explicit (the author recommends an exponent close to
+one third of the stability index, which is 1 for the Cauchy distribution);
+\item \code{"EEK"}: Ebner, Eid and Klar (2024), characterization of the Cauchy
+distribution,
+\deqn{EEK = n \int_{-\infty}^{\infty} \Big|\frac{1}{n} \sum_j
+  \Big(i t - \frac{2 Z_j}{1 + Z_j^2}\Big) e^{i t Z_j}\Big|^2 e^{-3 |t|}\, dt}
+(tuning parameter 3, recommended by the authors). As in the article,
+\eqn{Z_j} is the increment standardized by the maximum likelihood
+estimates of the location and of the scale: with the location fixed at 0,
+the test loses most of its power against symmetric distributions.
+}
+
+The tests are complementary. KS, CvM and AD have little power against
+symmetric distributions, such as the normal distribution, for which GH,
+Energy and EEK are much better. EEK cannot detect a Cauchy distribution whose
+location is not 0, which the five other tests detect.
+
+As for the stable-1/2 model, the statistics do not depend on the scale and
+the parametric bootstrap draws samples of scale 1, whose scale is estimated
+again. GH, Energy and EEK are double sums: their cost grows as \eqn{n^2},
+times \eqn{B + 1}.
 }
 
 \examples{
@@ -239,6 +280,7 @@ tests_disponibles()
 tests_disponibles("HGP")
 tests_disponibles("meixner")
 tests_disponibles("Stable12")
+tests_disponibles("Cauchy")
 }
 \references{
 \strong{Gamma distribution}
@@ -326,6 +368,19 @@ Lévy distribution. \emph{Journal of Applied Statistics}, 51(10), 1961-1975.
 Lukić, Ž. and Milošević, B. (2023). Characterization-based approach for
 construction of goodness-of-fit test for Lévy distribution. \emph{Statistics},
 57(5), 1087-1116. (test LM)
+
+\strong{Cauchy distribution}
+
+Gürtler, N. and Henze, N. (2000). Goodness-of-fit tests for the Cauchy
+distribution based on the empirical characteristic function. \emph{Annals of the
+Institute of Statistical Mathematics}, 52(2), 267-286. (test GH)
+
+Yang, G. (2012). \emph{The energy goodness-of-fit test for univariate stable
+distributions}. PhD thesis, Bowling Green State University. (test Energy)
+
+Ebner, B., Eid, L. and Klar, B. (2024). Cauchy or not Cauchy? New
+goodness-of-fit tests for the Cauchy distribution. \emph{Statistical Papers},
+65(1), 45-78. \doi{10.1007/s00362-022-01382-0} (test EEK)
 }
 \seealso{
 \code{\link[=gof.levy]{gof.levy()}}, \code{\link[=test_adequation]{test_adequation()}}

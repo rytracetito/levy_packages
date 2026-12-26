@@ -319,15 +319,46 @@ boot_ig <- function(dx, tests, B) {
   }), tests)
 }
 
+# Lois dont l'échelle est le seul paramètre : statistiques, estimation de l'échelle, simulation à l'échelle 1
+scale_family <- function(model) {
+  switch(model,
+    Stable12 = list(stats = levy_stats, scale = function(x) 1 / mean(1 / x), sim = function(n) 1 / stats::rnorm(n)^2),
+    Cauchy   = list(stats = cauchy_stats, scale = cauchy_scale, sim = stats::rcauchy))
+}
+
+# Les statistiques sont calculées sur l'échantillon divisé par son échelle estimée : leur loi sous H0 ne
+# dépend pas de l'échelle, et le bootstrap paramétrique simule la loi d'échelle 1. Le test KB est bilatéral,
+# sans valeur critique unique.
+boot_scale <- function(dx, model, tests, B, alpha) {
+  fam <- scale_family(model)
+  st <- fam$stats[tests]
+  w <- dx / fam$scale(dx)
+  T_obs <- obs_stats(st, function(f) f(w))
+  T_boot <- boot_stats(st, B, function() {
+    y <- fam$sim(length(dx))
+    y <- y / fam$scale(y)
+    vapply(st, function(f) f(y), 0)
+  })
+  stats::setNames(lapply(seq_along(st), function(j) {
+    if (inherits(T_obs[[j]], "error")) return(T_obs[[j]])
+    r <- boot_result(T_obs[[j]], T_boot[j, ], alpha)
+    if (tests[j] == "KB") {
+      r$p.value <- min(1, 2 * r$p.value, 2 * boot_pvalue(-T_obs[[j]], -T_boot[j, ]))
+      r$cv <- NA_real_
+    }
+    r
+  }), tests)
+}
+
 # Tous les tests du modèle qui partagent un bootstrap, calculés ensemble : liste nommée par test
 shared_tests <- function(dx, model, test, alpha, B) {
   groupe <- intersect(test, switch(model, HWP = names(normal_stats), InvGaus = names(ig_stats),
                                    VG = names(pit_stats), Meixner = names(pit_stats),
-                                   Stable12 = names(levy_stats), character(0)))
+                                   Stable12 = names(levy_stats), Cauchy = names(cauchy_stats), character(0)))
   if (length(groupe) == 0) return(list())
   progress_label(paste(groupe, collapse = ", "))
   r <- tryCatch(switch(model, HWP = boot_normal(dx, groupe, B, alpha), InvGaus = boot_ig(dx, groupe, B),
-                       Stable12 = boot_levy(dx, groupe, B, alpha),
+                       Stable12 = , Cauchy = boot_scale(dx, model, groupe, B, alpha),
                        boot_pit(dx, model, groupe, B, alpha)), error = function(e) e)
   if (inherits(r, "error")) r <- stats::setNames(rep(list(r), length(groupe)), groupe)
   r

@@ -14,7 +14,8 @@ Levy process with unknown parameters:
 \item inverse Gaussian (\code{"InvGaus"});
 \item variance-gamma (\code{"VG"});
 \item Meixner (\code{"Meixner"});
-\item stable-1/2 subordinator (\code{"Stable12"}).
+\item stable-1/2 subordinator (\code{"Stable12"});
+\item Cauchy (\code{"Cauchy"}).
 }
 }
 \details{
