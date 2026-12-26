@@ -27,7 +27,8 @@ increments <- function(x, t) {
 #' Data given by their increments
 #'
 #' Builds the data of the estimation functions ([gamma_mle()],
-#' [wiener_mle()], [ig_mle()], [vg_mle()], [meixner_mle()]) from increments
+#' [wiener_mle()], [ig_mle()], [vg_mle()], [meixner_mle()], [stable12_mle()],
+#' [cauchy_mle()], [nig_mle()], [stable_mle()]) from increments
 #' instead of degradation levels: the increments \eqn{\Delta x_j} over the
 #' durations \eqn{\Delta t_j}, \eqn{j = 1, \dots, n}, of one or several
 #' trajectories. The likelihood of these processes depends on the data only

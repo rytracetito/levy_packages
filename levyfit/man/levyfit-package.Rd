@@ -21,6 +21,10 @@ Estimation of the parameters:\tabular{llll}{
    \code{\link[=ig_mle]{ig_mle()}} \tab inverse Gaussian \tab \code{mu}, \code{eta}, \code{eta_unbiased} \tab closed form \cr
    \code{\link[=vg_mle]{vg_mle()}} \tab variance-gamma \tab \code{theta}, \code{sigma}, \code{nu} \tab EM, then L-BFGS-B \cr
    \code{\link[=meixner_mle]{meixner_mle()}} \tab Meixner \tab \code{a}, \code{b}, \code{d}, \code{m} \tab profile likelihood \cr
+   \code{\link[=stable12_mle]{stable12_mle()}} \tab stable-1/2 subordinator \tab \code{c} \tab closed form \cr
+   \code{\link[=cauchy_mle]{cauchy_mle()}} \tab Cauchy \tab \code{gamma} \tab root of one equation \cr
+   \code{\link[=nig_mle]{nig_mle()}} \tab normal inverse Gaussian \tab \code{c}, \code{theta}, \code{sigma} \tab EM, then L-BFGS-B \cr
+   \code{\link[=stable_mle]{stable_mle()}} \tab strictly stable, stable subordinator \tab \code{alpha}, \code{beta}, \code{c} \tab numerical density and maximization \cr
 }
 
 
@@ -106,13 +110,15 @@ and second derivatives of \eqn{\ln \Gamma}.
 The increments of a Levy process being independent, the log-likelihood is
 \deqn{\ell(\vartheta) = \sum_{j=1}^{n} \ln f_{\Delta t_j}(\Delta x_j; \vartheta).}
 \itemize{
-\item \strong{Closed form}: Wiener and inverse Gaussian. The MLE is explicit, with
-\eqn{\hat\mu = S / T}.
+\item \strong{Closed form}: Wiener and inverse Gaussian, with
+\eqn{\hat\mu = S / T}, and stable-1/2 subordinator.
 \item \strong{Root of one equation}: gamma. The estimator \eqn{\hat b = \hat a T / S} is explicit
 and \eqn{\hat a} is the unique root of a decreasing function, found by
 \code{\link[stats:uniroot]{stats::uniroot()}} from the method of moments estimator; the result does
-not depend on this starting point.
-\item \strong{Numerical maximization}: variance-gamma and Meixner.
+not depend on this starting point. The estimator of the Cauchy process is
+also the unique root of a monotone function.
+\item \strong{Numerical maximization}: variance-gamma, Meixner, normal inverse
+Gaussian and stable.
 \itemize{
 \item Variance-gamma: the process is a Brownian motion observed at a random
 time given by a gamma process. The EM algorithm treats this random time
@@ -125,6 +131,10 @@ estimates when they exist, and points built from the empirical mean
 and variance (\code{n_start}); among the solutions not at the edge of the
 parameter space, the one of largest likelihood is kept (see
 \code{\link[=meixner_mle]{meixner_mle()}}).
+\item Normal inverse Gaussian: EM algorithm, where the hidden variable is an
+inverse Gaussian time, followed by L-BFGS-B.
+\item Stable: the density is an integral computed numerically; the likelihood
+is maximized by \code{\link[stats:nlminb]{stats::nlminb()}} (see \code{\link[=stable_mle]{stable_mle()}}).
 }
 }
 }
@@ -143,7 +153,8 @@ observed information
 \eqn{J = -\partial^2 \ell / \partial \vartheta \partial \vartheta^\top} taken at
 \eqn{\hat\vartheta} (Grigoletto and Provasi, 2008, section 4.2), computed
 numerically by \code{\link[stats:optim]{stats::optimHess()}}, except for the Meixner process whose
-Hessian is explicit (see \code{\link[=meixner_mle]{meixner_mle()}}). The standard error of the
+Hessian is explicit (see \code{\link[=meixner_mle]{meixner_mle()}}). The interval of \code{\link[=stable12_mle]{stable12_mle()}} is
+exact, and \code{\link[=stable_mle]{stable_mle()}} uses the delta method (see its section Precision). The standard error of the
 \eqn{k}-th parameter is \eqn{se_k = \sqrt{(J^{-1})_{kk}}}; replacing the
 unknown standard deviation by a consistent estimate keeps the asymptotic
 level of the interval (van der Vaart, 1998, section 3.2). Let
@@ -153,8 +164,8 @@ order of the quantile for a two-sided interval, for instance
 \eqn{z = 1.96} for \code{level = 0.95}. The interval is
 \itemize{
 \item \eqn{\hat\vartheta_k \pm z\, se_k} for a real parameter (\code{mu} of the
-Wiener process, \code{theta} of the variance-gamma process, \code{b} and \code{m} of the
-Meixner process);
+Wiener process, \code{theta} of the variance-gamma and normal inverse Gaussian
+processes, \code{b} and \code{m} of the Meixner process, \code{beta} of the stable process);
 \item \eqn{[\hat\vartheta_k e^{-z\, se_k / \hat\vartheta_k},\ \hat\vartheta_k e^{z\, se_k / \hat\vartheta_k}]}
 for a positive parameter (all the others): this is the interval
 \eqn{\ln \hat\vartheta_k \pm z\, se_k / \hat\vartheta_k} for
@@ -193,6 +204,15 @@ Bee, Dickson and Santi, 2018).
 \item Meixner: \eqn{X_s \sim Meixner(a, b, d s, m s)}, the Levy process
 associated with the Meixner distribution of Grigoletto and Provasi
 (2008) (see \code{\link[=meixner_mle]{meixner_mle()}}).
+\item Stable-1/2: \eqn{c^2 (t - s)^2 / (X_t - X_s) \sim \chi^2_1} (see \code{\link[=stable12_mle]{stable12_mle()}}).
+\item Cauchy: \eqn{X_t - X_s} has the Cauchy distribution of location 0 and scale
+\eqn{\gamma (t - s)} (see \code{\link[=cauchy_mle]{cauchy_mle()}}).
+\item Normal inverse Gaussian: \eqn{X_s = \theta S_s + \sigma W_{S_s}}, with
+\eqn{S_t - S_s \sim IG(t - s, c^2 (t - s)^2)} (Karlis, 2002; see \code{\link[=nig_mle]{nig_mle()}}
+for the correspondence with the parameters of \code{DegradSim::sim_nig()}).
+\item Stable: \eqn{X_t - X_s} has the distribution of \eqn{(c (t - s))^{1/\alpha} Z},
+with \eqn{Z} strictly stable of parameters \eqn{(\alpha, \beta)} (see
+\code{\link[=stable_mle]{stable_mle()}}).
 }
 }
 
@@ -244,6 +264,9 @@ model to financial data. \emph{Journal of Applied Probability}, 41A, 177-187.
 estimation of the Meixner distribution. \emph{Communications in Statistics -
 Simulation and Computation}, 38(1), 58-77.\cr
 \doi{10.1080/03610910802395679}
+
+\strong{Stable-1/2, Cauchy, normal inverse Gaussian and stable processes}: see
+\code{\link[=stable12_mle]{stable12_mle()}}, \code{\link[=cauchy_mle]{cauchy_mle()}}, \code{\link[=nig_mle]{nig_mle()}} and \code{\link[=stable_mle]{stable_mle()}}.
 
 \strong{Confidence intervals}: van der Vaart, A. W. (1998). \emph{Asymptotic
 Statistics}. Cambridge University Press. \doi{10.1017/CBO9780511802256}.

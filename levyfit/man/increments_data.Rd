@@ -19,7 +19,8 @@ of an estimation function (without \code{t}).
 }
 \description{
 Builds the data of the estimation functions (\code{\link[=gamma_mle]{gamma_mle()}},
-\code{\link[=wiener_mle]{wiener_mle()}}, \code{\link[=ig_mle]{ig_mle()}}, \code{\link[=vg_mle]{vg_mle()}}, \code{\link[=meixner_mle]{meixner_mle()}}) from increments
+\code{\link[=wiener_mle]{wiener_mle()}}, \code{\link[=ig_mle]{ig_mle()}}, \code{\link[=vg_mle]{vg_mle()}}, \code{\link[=meixner_mle]{meixner_mle()}}, \code{\link[=stable12_mle]{stable12_mle()}},
+\code{\link[=cauchy_mle]{cauchy_mle()}}, \code{\link[=nig_mle]{nig_mle()}}, \code{\link[=stable_mle]{stable_mle()}}) from increments
 instead of degradation levels: the increments \eqn{\Delta x_j} over the
 durations \eqn{\Delta t_j}, \eqn{j = 1, \dots, n}, of one or several
 trajectories. The likelihood of these processes depends on the data only
