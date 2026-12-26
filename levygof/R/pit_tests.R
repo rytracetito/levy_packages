@@ -322,10 +322,12 @@ boot_ig <- function(dx, tests, B) {
 # Tous les tests du modèle qui partagent un bootstrap, calculés ensemble : liste nommée par test
 shared_tests <- function(dx, model, test, alpha, B) {
   groupe <- intersect(test, switch(model, HWP = names(normal_stats), InvGaus = names(ig_stats),
-                                   VG = names(pit_stats), Meixner = names(pit_stats), character(0)))
+                                   VG = names(pit_stats), Meixner = names(pit_stats),
+                                   Stable12 = names(levy_stats), character(0)))
   if (length(groupe) == 0) return(list())
   progress_label(paste(groupe, collapse = ", "))
   r <- tryCatch(switch(model, HWP = boot_normal(dx, groupe, B, alpha), InvGaus = boot_ig(dx, groupe, B),
+                       Stable12 = boot_levy(dx, groupe, B, alpha),
                        boot_pit(dx, model, groupe, B, alpha)), error = function(e) e)
   if (inherits(r, "error")) r <- stats::setNames(rep(list(r), length(groupe)), groupe)
   r

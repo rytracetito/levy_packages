@@ -9,8 +9,9 @@
 #' @param dx Numeric vector of at least 3 increments, all over the same time
 #'   step.
 #' @param model `"HGP"` (gamma process), `"HWP"` (Wiener process),
-#'   `"InvGaus"` (inverse Gaussian process), `"VG"` (variance-gamma process)
-#'   or `"Meixner"` (Meixner process). Upper or lower case does not matter.
+#'   `"InvGaus"` (inverse Gaussian process), `"VG"` (variance-gamma process),
+#'   `"Meixner"` (Meixner process) or `"Stable12"` (stable-1/2 subordinator).
+#'   Upper or lower case does not matter.
 #' @param test Names of the tests to apply; `NULL` (default) applies all the
 #'   tests of the model except the slow test BG of the inverse Gaussian
 #'   model, see [tests_disponibles()].
@@ -38,7 +39,8 @@
 #'     for the test SW of the Wiener model, the quantile of order `alpha`,
 #'     H0 being rejected when the statistic is below it); `NA` for the
 #'     tests of the inverse Gaussian model, whose bootstrap, as in `gofIG`,
-#'     gives only the p-value;
+#'     gives only the p-value, and for the two-sided test KB of the stable-1/2
+#'     model;
 #'   * `decision`: `"reject H0"`, `"do not reject H0"`, or `"not computed"`
 #'     when the test failed;
 #'   * `message`: reason of a failure or of a certain rejection, `""`
@@ -46,13 +48,13 @@
 #'
 #'   The column `message` is not printed when it is empty for all the tests;
 #'   it stays in the data frame. When H0 is rejected for sure (negative or
-#'   zero increment under the gamma or inverse Gaussian model), `print()`
+#'   zero increment under the gamma, inverse Gaussian or stable-1/2 model), `print()`
 #'   shows this conclusion in one line; the data frame keeps one row per test.
 #'
 #' @details
 #' The null hypothesis is: the increments are i.i.d. with a distribution of the
-#' family of the model (parameters unknown). Under the gamma and inverse
-#' Gaussian models the increments are positive with probability one: a
+#' family of the model (parameters unknown). Under the gamma, inverse
+#' Gaussian and stable-1/2 models the increments are positive with probability one: a
 #' negative or zero increment is impossible under H0, and all the tests then
 #' reject H0 with a p-value 0, without computation.
 #'
@@ -104,14 +106,21 @@
 #' # The test BG is slow and is not applied by default: a small sample
 #' test_adequation(dx_ig[1:30], "invgaus", test = "BG", B = 50)
 #'
+#' # 6. Stable-1/2 subordinator (c = 0.5, time step 1): increments (c / Z)^2
+#' dx_s <- (0.5 / rnorm(60))^2
+#' test_adequation(dx_s, "Stable12", B = 100)
+#'
+#' # Log-normal increments: not a stable-1/2 subordinator
+#' test_adequation(rlnorm(60), "Stable12", B = 100)
+#'
 #' \donttest{
-#' # 6. Variance-gamma model (slower: estimation and numerical integration
+#' # 7. Variance-gamma model (slower: estimation and numerical integration
 #' #    in each bootstrap replication)
 #' g <- rgamma(100, shape = 1, scale = 1)
 #' dx_vg <- 0.5 * g + 1.5 * sqrt(g) * rnorm(100)
 #' test_adequation(dx_vg, "VG", test = "AD", B = 30)
 #'
-#' # 7. Meixner model (a = 1, b = 1, d = 0.5, m = 0.2)
+#' # 8. Meixner model (a = 1, b = 1, d = 0.5, m = 0.2)
 #' set.seed(1)
 #' gen <- Runuran::pinvd.new(Runuran::udmeixner(alpha = 1, beta = 1, delta = 0.5, mu = 0.2))
 #' test_adequation(Runuran::ur(gen, 100), "Meixner", test = c("KS", "AD"), B = 30)
@@ -127,7 +136,7 @@ test_adequation <- function(dx, model, test = NULL, alpha = 0.05, B = 200, progr
     stop("dx must contain at least 3 finite numeric increments", call. = FALSE)
   }
 
-  if (model %in% c("HGP", "InvGaus") && any(dx <= 0)) {
+  if (model %in% increasing_models && any(dx <= 0)) {
     msg <- paste0(sum(dx <= 0), " negative or zero increment(s): impossible under H0 (increasing process)")
     return(tests_table(do.call(rbind, lapply(test, function(nom) result_row(nom, NA_real_, 0, NA_real_, TRUE, msg)))))
   }
@@ -218,7 +227,8 @@ progress_tick <- function() {
 # nombre de pas d'une batterie de tests : B pour le bootstrap commun, B par test à bootstrap propre, 1 pour BG
 progress_units <- function(model, test, B) {
   shared <- intersect(test, switch(model, HWP = names(normal_stats), InvGaus = names(ig_stats),
-                                   VG = names(pit_stats), Meixner = names(pit_stats), character(0)))
+                                   VG = names(pit_stats), Meixner = names(pit_stats),
+                                   Stable12 = names(levy_stats), character(0)))
   own <- setdiff(test, shared)
   (if (length(shared)) B else 0) + sum(ifelse(own == "BG", 1, B))
 }

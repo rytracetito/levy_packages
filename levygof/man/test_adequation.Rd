@@ -11,8 +11,9 @@ test_adequation(dx, model, test = NULL, alpha = 0.05, B = 200, progress = NULL)
 step.}
 
 \item{model}{\code{"HGP"} (gamma process), \code{"HWP"} (Wiener process),
-\code{"InvGaus"} (inverse Gaussian process), \code{"VG"} (variance-gamma process)
-or \code{"Meixner"} (Meixner process). Upper or lower case does not matter.}
+\code{"InvGaus"} (inverse Gaussian process), \code{"VG"} (variance-gamma process),
+\code{"Meixner"} (Meixner process) or \code{"Stable12"} (stable-1/2 subordinator).
+Upper or lower case does not matter.}
 
 \item{test}{Names of the tests to apply; \code{NULL} (default) applies all the
 tests of the model except the slow test BG of the inverse Gaussian
@@ -46,7 +47,8 @@ bootstrap statistics (H0 is rejected when the statistic exceeds it;
 for the test SW of the Wiener model, the quantile of order \code{alpha},
 H0 being rejected when the statistic is below it); \code{NA} for the
 tests of the inverse Gaussian model, whose bootstrap, as in \code{gofIG},
-gives only the p-value;
+gives only the p-value, and for the two-sided test KB of the stable-1/2
+model;
 \item \code{decision}: \code{"reject H0"}, \code{"do not reject H0"}, or \code{"not computed"}
 when the test failed;
 \item \code{message}: reason of a failure or of a certain rejection, \code{""}
@@ -55,7 +57,7 @@ otherwise.
 
 The column \code{message} is not printed when it is empty for all the tests;
 it stays in the data frame. When H0 is rejected for sure (negative or
-zero increment under the gamma or inverse Gaussian model), \code{print()}
+zero increment under the gamma, inverse Gaussian or stable-1/2 model), \code{print()}
 shows this conclusion in one line; the data frame keeps one row per test.
 }
 \description{
@@ -67,8 +69,8 @@ inspections, or increments reconstructed by the package \code{levyBridge}).
 }
 \details{
 The null hypothesis is: the increments are i.i.d. with a distribution of the
-family of the model (parameters unknown). Under the gamma and inverse
-Gaussian models the increments are positive with probability one: a
+family of the model (parameters unknown). Under the gamma, inverse
+Gaussian and stable-1/2 models the increments are positive with probability one: a
 negative or zero increment is impossible under H0, and all the tests then
 reject H0 with a p-value 0, without computation.
 
@@ -115,14 +117,21 @@ test_adequation(dx_ig, "invgaus", test = c("KS", "AD", "VGE_ratio"), B = 100)
 # The test BG is slow and is not applied by default: a small sample
 test_adequation(dx_ig[1:30], "invgaus", test = "BG", B = 50)
 
+# 6. Stable-1/2 subordinator (c = 0.5, time step 1): increments (c / Z)^2
+dx_s <- (0.5 / rnorm(60))^2
+test_adequation(dx_s, "Stable12", B = 100)
+
+# Log-normal increments: not a stable-1/2 subordinator
+test_adequation(rlnorm(60), "Stable12", B = 100)
+
 \donttest{
-# 6. Variance-gamma model (slower: estimation and numerical integration
+# 7. Variance-gamma model (slower: estimation and numerical integration
 #    in each bootstrap replication)
 g <- rgamma(100, shape = 1, scale = 1)
 dx_vg <- 0.5 * g + 1.5 * sqrt(g) * rnorm(100)
 test_adequation(dx_vg, "VG", test = "AD", B = 30)
 
-# 7. Meixner model (a = 1, b = 1, d = 0.5, m = 0.2)
+# 8. Meixner model (a = 1, b = 1, d = 0.5, m = 0.2)
 set.seed(1)
 gen <- Runuran::pinvd.new(Runuran::udmeixner(alpha = 1, beta = 1, delta = 0.5, mu = 0.2))
 test_adequation(Runuran::ur(gen, 100), "Meixner", test = c("KS", "AD"), B = 30)
@@ -204,6 +213,16 @@ Watson, G. S. (1961). Goodness-of-fit tests on a circle. \emph{Biometrika},
 
 Stute, W., Gonzalez Manteiga, W. and Presedo Quindimil, M. (1993).
 Bootstrap based goodness-of-fit-tests. \emph{Metrika}, 40, 243-256.
+
+\strong{One-sided Levy distribution (stable-1/2 subordinator)}
+
+Kumari, A. and Bhati, D. (2024). Goodness-of-fit test for the one-sided
+Lévy distribution. \emph{Journal of Applied Statistics}, 51(10), 1961-1975.
+(test KB)
+
+Lukić, Ž. and Milošević, B. (2023). Characterization-based approach for
+construction of goodness-of-fit test for Lévy distribution. \emph{Statistics},
+57(5), 1087-1116. (test LM)
 }
 \seealso{
 \code{\link[=gof.levy]{gof.levy()}} for a trajectory or several trajectories,

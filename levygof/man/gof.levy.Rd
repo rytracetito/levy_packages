@@ -37,15 +37,16 @@ a trajectory must be strictly increasing; they do not have to start at
 The observed increments are the differences of the levels. A level only
 keeps about 16 significant digits, so that an increment very small
 compared with the level can be found equal to 0, which is impossible
-under the gamma and inverse Gaussian models. The simulation functions of
+under the gamma, inverse Gaussian and stable-1/2 models. The simulation functions of
 \code{DegradSim} keep the increments exactly as drawn in \code{attr(data, "dx")}:
 when this attribute is present and matches the levels, these exact
 increments are used for the check of the sign, the estimation, the
 bridges and the tests.}
 
 \item{model}{\code{"HGP"} (gamma process), \code{"HWP"} (Wiener process),
-\code{"InvGaus"} (inverse Gaussian process), \code{"VG"} (variance-gamma process)
-or \code{"Meixner"} (Meixner process). Upper or lower case does not matter.}
+\code{"InvGaus"} (inverse Gaussian process), \code{"VG"} (variance-gamma process),
+\code{"Meixner"} (Meixner process) or \code{"Stable12"} (stable-1/2 subordinator).
+Upper or lower case does not matter.}
 
 \item{test}{Names of the tests to apply; \code{NULL} (default) applies all the
 tests of the model except the slow test BG of the inverse Gaussian
@@ -109,7 +110,7 @@ with
 \item \code{regular}: \code{TRUE} when all the trajectories are inspected with a
 constant time step;
 \item \code{out_of_support}: \code{TRUE} when an observed increment is negative or
-zero under an increasing model (gamma, inverse Gaussian): H0 is then
+zero under an increasing model (gamma, inverse Gaussian, stable-1/2): H0 is then
 rejected for sure by all the tests, without computation, and \code{print()}
 shows this conclusion in one line (\code{results} keeps one row per test);
 \item \code{parameters}: maximum likelihood estimates of the parameters of the
@@ -126,8 +127,8 @@ trajectory) followed by the columns of \code{\link[=test_adequation]{test_adequa
 }
 \description{
 Tests whether one or several degradation trajectories come from a given
-Levy process (gamma, Wiener, inverse Gaussian, variance-gamma or Meixner),
-with unknown parameters. With regular inspections the observed increments
+Levy process (gamma, Wiener, inverse Gaussian, variance-gamma, Meixner or
+stable-1/2), with unknown parameters. With regular inspections the observed increments
 are tested; with irregular inspections the parameters are estimated, the
 trajectories are resampled on a regular grid by stochastic bridges, and
 the reconstructed increments are tested.
@@ -150,7 +151,7 @@ grid; they are tested. For the VG model, when the estimation reaches the
 Brownian limit (\eqn{\nu} tends to 0, see \code{\link[=tests_disponibles]{tests_disponibles()}}), the
 bridge is the Wiener bridge with the estimated drift and volatility,
 and \code{parameters} contains \code{nu = 0}.
-\item \strong{Gamma and inverse Gaussian models}: these processes are
+\item \strong{Gamma, inverse Gaussian and stable-1/2 models}: these processes are
 increasing. A negative or zero observed increment is impossible under
 H0, which is then rejected for sure (p-value 0), without estimation
 nor bridge.
@@ -352,8 +353,20 @@ gof.levy(v, "HWP", test = c("SW", "AD", "JB"))
 w <- DegradSim::sim_ig(t100, mu = 1, eta = 0.5)
 gof.levy(w, "HGP", test = c("KS", "AD"), B = 100)
 
+# 8. A stable-1/2 subordinator (c = 0.5): regular inspections, then the 400
+#    irregular times of example 2. The levels have a few very large jumps.
+s <- DegradSim::sim_stable12(t100, c = 0.5)
+gof.levy(s, "Stable12", B = 100)
+gof.levy(s, "HGP", test = c("KS", "AD"), B = 100)
+
+s2 <- DegradSim::sim_stable12(t2, c = 0.5)
+gof.levy(s2, "Stable12", B = 100)
+
+# Gamma data tested as a stable-1/2 subordinator: H0 is rejected
+gof.levy(x, "Stable12", B = 100)
+
 \donttest{
-# 8. Inverse Gaussian (mu = 1, eta = 1) and variance-gamma
+# 9. Inverse Gaussian (mu = 1, eta = 1) and variance-gamma
 #    (theta = 0.5, sigma = 1.5, nu = 1) data on the 400 irregular times of
 #    example 2, tested against several models (slower)
 ig <- DegradSim::sim_ig(t2, mu = 1, eta = 1)
@@ -367,7 +380,7 @@ gof.levy(vg, "HGP", B = 100)
 gof.levy(vg, "InvGaus", B = 100)
 gof.levy(vg, "HWP")
 
-# 9. Meixner model (a = 1, b = 1, d = 0.5, m = 0.2), regular and irregular
+# 10. Meixner model (a = 1, b = 1, d = 0.5, m = 0.2), regular and irregular
 #    inspections; with few increments meixner_mle() may give no estimate,
 #    and the test then stops with a message
 t_reg <- DegradSim::inspection_times("regular", n = 100, tmax = 100)$time

@@ -1,5 +1,5 @@
 test_that("the catalogue and the names are checked", {
-  expect_equal(names(tests_disponibles()), c("HGP", "HWP", "InvGaus", "VG", "Meixner"))
+  expect_equal(names(tests_disponibles()), c("HGP", "HWP", "InvGaus", "VG", "Meixner", "Stable12"))
   expect_equal(tests_disponibles("hgp"), tests_disponibles("HGP"))
   expect_error(tests_disponibles("poisson"), "unknown model")
   expect_error(test_adequation(rexp(10), "HGP", test = "XX"), "unknown test")

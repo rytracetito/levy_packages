@@ -13,7 +13,8 @@ Levy process with unknown parameters:
 \item Wiener (\code{"HWP"});
 \item inverse Gaussian (\code{"InvGaus"});
 \item variance-gamma (\code{"VG"});
-\item Meixner (\code{"Meixner"}).
+\item Meixner (\code{"Meixner"});
+\item stable-1/2 subordinator (\code{"Stable12"}).
 }
 }
 \details{

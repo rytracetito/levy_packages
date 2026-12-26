@@ -6,7 +6,8 @@
 #' * Wiener (`"HWP"`);
 #' * inverse Gaussian (`"InvGaus"`);
 #' * variance-gamma (`"VG"`);
-#' * Meixner (`"Meixner"`).
+#' * Meixner (`"Meixner"`);
+#' * stable-1/2 subordinator (`"Stable12"`).
 #'
 #' The main function is [gof.levy()].
 #'

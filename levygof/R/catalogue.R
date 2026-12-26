@@ -3,8 +3,12 @@ catalogue <- list(
   HWP     = c("AD", "CvM", "SW", "Lilliefors", "JB", "DAgostinoPearson"),
   InvGaus = c("ABEV1", "ABEV2", "HK1", "HK2", "KS", "CvM", "AD", "VGE_ratio", "VGE_gamma", "BG"),
   VG      = c("KS", "CvM", "AD", "Watson"),
-  Meixner = c("KS", "CvM", "AD", "Watson")
+  Meixner = c("KS", "CvM", "AD", "Watson"),
+  Stable12 = c("KS", "CvM", "AD", "KB", "LM")
 )
+
+# Processus croissants : un accroissement négatif ou nul est impossible sous H0
+increasing_models <- c("HGP", "InvGaus", "Stable12")
 
 #' Available goodness-of-fit tests
 #'
@@ -13,15 +17,16 @@ catalogue <- list(
 #'
 #' @param model `NULL` (default) for all the models, or one model: `"HGP"`
 #'   (gamma process), `"HWP"` (Wiener process), `"InvGaus"` (inverse Gaussian
-#'   process), `"VG"` (variance-gamma process) or `"Meixner"` (Meixner
-#'   process). Upper or lower case does not matter.
+#'   process), `"VG"` (variance-gamma process), `"Meixner"` (Meixner
+#'   process) or `"Stable12"` (stable-1/2 subordinator). Upper or lower case
+#'   does not matter.
 #'
 #' @return With `model = NULL`, a named list with one vector of test names
 #'   per model; otherwise the vector of test names of this model.
 #'
 #' @section The tests:
 #' **Common bootstrap.** For the Wiener, inverse Gaussian (all the tests
-#' except BG), variance-gamma and Meixner models, the tests of
+#' except BG), variance-gamma, Meixner and stable-1/2 models, the tests of
 #' a same model use the same `B` bootstrap samples: each sample is simulated
 #' and estimated once, and all the statistics are computed on it. The p-value
 #' of each test has the same distribution as with a bootstrap of its own; the
@@ -187,6 +192,37 @@ catalogue <- list(
 #' to 0: no test can tell them apart from a Wiener process, so compare also
 #' with the Wiener model (`"HWP"`).
 #'
+#' **Stable-1/2 subordinator (`"Stable12"`)**, whose increments follow the
+#' one-sided Levy distribution of location 0 and scale
+#' \eqn{\varsigma = c^2 \Delta^2}, the distribution of
+#' \eqn{\varsigma / Z^2} with \eqn{Z \sim \mathcal{N}(0, 1)}. With the
+#' maximum likelihood estimator
+#' \eqn{\hat\varsigma = n / \sum_j (1 / \Delta x_j)}, that is
+#' [levyfit::stable12_mle()], the tests use the scaled increments
+#' \eqn{W_j = \Delta x_j / \hat\varsigma}:
+#' * `"KS"`, `"CvM"`, `"AD"`: Kolmogorov-Smirnov, Cramer-von Mises and
+#'   Anderson-Darling statistics with
+#'   \eqn{F(w) = 2 (1 - \Phi(1 / \sqrt{w}))};
+#' * `"KB"`: Kumari and Bhati (2024), ratio of two estimators of the scale.
+#'   With \eqn{U_j = 1 / W_j}, \eqn{\mathrm{Cov}(U, \log U) = 2} under H0, and
+#'   \deqn{KB = \sqrt{\frac{4 n}{\pi^2 - 4}}
+#'   \left(\frac{2 \bar U}{\mathrm{Cov}_n(U, \log U)} - 1\right).}
+#'   The test is two-sided: H0 is rejected for the small and for the large
+#'   values. The p-value is twice the smaller of the two one-sided bootstrap
+#'   p-values, and `critical.value` is `NA`;
+#' * `"LM"`: Lukić and Milošević (2023), empirical Laplace transform. If
+#'   \eqn{X}, \eqn{Y} and \eqn{Z} are independent with this distribution,
+#'   \eqn{(X + Y) / 4} has the same distribution as \eqn{Z}. The statistic is
+#'   \eqn{\sqrt{n}\, |R|}, with
+#'   \deqn{R = \int_0^\infty \Big(\frac{1}{n} \sum_i e^{-t W_i}
+#'   - \frac{1}{n^2} \sum_{i,j} e^{-t (W_i + W_j) / 4}\Big) e^{-t}\, t^{3/2}\, dt}
+#'   (tuning parameter 1; the authors recommend a value between 0.5 and 1).
+#'
+#' These statistics do not change when the increments are multiplied by a
+#' constant. The parametric bootstrap therefore draws samples of scale 1, whose
+#' scale is estimated again. LM is a double sum over the sample: its cost
+#' grows as \eqn{n^2}, times \eqn{B + 1}.
+#'
 #' @references
 #' **Gamma distribution**
 #'
@@ -264,6 +300,16 @@ catalogue <- list(
 #' Stute, W., Gonzalez Manteiga, W. and Presedo Quindimil, M. (1993).
 #' Bootstrap based goodness-of-fit-tests. *Metrika*, 40, 243-256.
 #'
+#' **One-sided Levy distribution (stable-1/2 subordinator)**
+#'
+#' Kumari, A. and Bhati, D. (2024). Goodness-of-fit test for the one-sided
+#' Lévy distribution. *Journal of Applied Statistics*, 51(10), 1961-1975.
+#' (test KB)
+#'
+#' Lukić, Ž. and Milošević, B. (2023). Characterization-based approach for
+#' construction of goodness-of-fit test for Lévy distribution. *Statistics*,
+#' 57(5), 1087-1116. (test LM)
+#'
 #' @seealso [gof.levy()], [test_adequation()]
 #'
 #' @examples
@@ -273,6 +319,7 @@ catalogue <- list(
 #' # The tests of one model (upper or lower case)
 #' tests_disponibles("HGP")
 #' tests_disponibles("meixner")
+#' tests_disponibles("Stable12")
 #' @export
 tests_disponibles <- function(model = NULL) {
   if (is.null(model)) return(catalogue)

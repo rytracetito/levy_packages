@@ -1,8 +1,8 @@
 #' Goodness-of-fit test of a Levy degradation process
 #'
 #' Tests whether one or several degradation trajectories come from a given
-#' Levy process (gamma, Wiener, inverse Gaussian, variance-gamma or Meixner),
-#' with unknown parameters. With regular inspections the observed increments
+#' Levy process (gamma, Wiener, inverse Gaussian, variance-gamma, Meixner or
+#' stable-1/2), with unknown parameters. With regular inspections the observed increments
 #' are tested; with irregular inspections the parameters are estimated, the
 #' trajectories are resampled on a regular grid by stochastic bridges, and
 #' the reconstructed increments are tested.
@@ -24,14 +24,15 @@
 #'   The observed increments are the differences of the levels. A level only
 #'   keeps about 16 significant digits, so that an increment very small
 #'   compared with the level can be found equal to 0, which is impossible
-#'   under the gamma and inverse Gaussian models. The simulation functions of
+#'   under the gamma, inverse Gaussian and stable-1/2 models. The simulation functions of
 #'   `DegradSim` keep the increments exactly as drawn in `attr(data, "dx")`:
 #'   when this attribute is present and matches the levels, these exact
 #'   increments are used for the check of the sign, the estimation, the
 #'   bridges and the tests.
 #' @param model `"HGP"` (gamma process), `"HWP"` (Wiener process),
-#'   `"InvGaus"` (inverse Gaussian process), `"VG"` (variance-gamma process)
-#'   or `"Meixner"` (Meixner process). Upper or lower case does not matter.
+#'   `"InvGaus"` (inverse Gaussian process), `"VG"` (variance-gamma process),
+#'   `"Meixner"` (Meixner process) or `"Stable12"` (stable-1/2 subordinator).
+#'   Upper or lower case does not matter.
 #' @param test Names of the tests to apply; `NULL` (default) applies all the
 #'   tests of the model except the slow test BG of the inverse Gaussian
 #'   model, see [tests_disponibles()].
@@ -83,7 +84,7 @@
 #'   * `regular`: `TRUE` when all the trajectories are inspected with a
 #'     constant time step;
 #'   * `out_of_support`: `TRUE` when an observed increment is negative or
-#'     zero under an increasing model (gamma, inverse Gaussian): H0 is then
+#'     zero under an increasing model (gamma, inverse Gaussian, stable-1/2): H0 is then
 #'     rejected for sure by all the tests, without computation, and `print()`
 #'     shows this conclusion in one line (`results` keeps one row per test);
 #'   * `parameters`: maximum likelihood estimates of the parameters of the
@@ -114,7 +115,7 @@
 #'    Brownian limit (\eqn{\nu} tends to 0, see [tests_disponibles()]), the
 #'    bridge is the Wiener bridge with the estimated drift and volatility,
 #'    and `parameters` contains `nu = 0`.
-#' 3. **Gamma and inverse Gaussian models**: these processes are
+#' 3. **Gamma, inverse Gaussian and stable-1/2 models**: these processes are
 #'    increasing. A negative or zero observed increment is impossible under
 #'    H0, which is then rejected for sure (p-value 0), without estimation
 #'    nor bridge.
@@ -322,8 +323,20 @@
 #' w <- DegradSim::sim_ig(t100, mu = 1, eta = 0.5)
 #' gof.levy(w, "HGP", test = c("KS", "AD"), B = 100)
 #'
+#' # 8. A stable-1/2 subordinator (c = 0.5): regular inspections, then the 400
+#' #    irregular times of example 2. The levels have a few very large jumps.
+#' s <- DegradSim::sim_stable12(t100, c = 0.5)
+#' gof.levy(s, "Stable12", B = 100)
+#' gof.levy(s, "HGP", test = c("KS", "AD"), B = 100)
+#'
+#' s2 <- DegradSim::sim_stable12(t2, c = 0.5)
+#' gof.levy(s2, "Stable12", B = 100)
+#'
+#' # Gamma data tested as a stable-1/2 subordinator: H0 is rejected
+#' gof.levy(x, "Stable12", B = 100)
+#'
 #' \donttest{
-#' # 8. Inverse Gaussian (mu = 1, eta = 1) and variance-gamma
+#' # 9. Inverse Gaussian (mu = 1, eta = 1) and variance-gamma
 #' #    (theta = 0.5, sigma = 1.5, nu = 1) data on the 400 irregular times of
 #' #    example 2, tested against several models (slower)
 #' ig <- DegradSim::sim_ig(t2, mu = 1, eta = 1)
@@ -337,7 +350,7 @@
 #' gof.levy(vg, "InvGaus", B = 100)
 #' gof.levy(vg, "HWP")
 #'
-#' # 9. Meixner model (a = 1, b = 1, d = 0.5, m = 0.2), regular and irregular
+#' # 10. Meixner model (a = 1, b = 1, d = 0.5, m = 0.2), regular and irregular
 #' #    inspections; with few increments meixner_mle() may give no estimate,
 #' #    and the test then stops with a message
 #' t_reg <- DegradSim::inspection_times("regular", n = 100, tmax = 100)$time
@@ -365,7 +378,7 @@ gof.levy <- function(data, model, test = NULL, method = "Bridge", option = 1, al
 
   dx_obs <- observed_increments(data, traj)
   regular <- all(vapply(traj, function(d) is_regular(d$t), TRUE))
-  out_of_support <- model %in% c("HGP", "InvGaus") && any(unlist(dx_obs) <= 0)
+  out_of_support <- model %in% increasing_models && any(unlist(dx_obs) <= 0)
   par <- NULL
   bridge <- NULL
 
@@ -452,7 +465,8 @@ estimate_parameters <- function(traj, model, dx) {
     HWP     = levyfit::wiener_mle(d),
     InvGaus = levyfit::ig_mle(d),
     VG      = levyfit::vg_mle(d),
-    Meixner = levyfit::meixner_mle(d)
+    Meixner = levyfit::meixner_mle(d),
+    Stable12 = levyfit::stable12_mle(d)
   ))
   if (anyNA(p)) {
     stop("estimation impossible for the model ", model, ", the bridge cannot be built: ", attr(p, "message"), call. = FALSE)
@@ -462,7 +476,8 @@ estimate_parameters <- function(traj, model, dx) {
     HWP     = c(mu = p[["mu"]], sigma = sqrt(p[["sigma2"]])),
     InvGaus = p[c("mu", "eta")],
     VG      = p[c("theta", "sigma", "nu")],
-    Meixner = p[c("a", "b", "d", "m")]
+    Meixner = p[c("a", "b", "d", "m")],
+    Stable12 = p["c"]
   )
 }
 
@@ -488,13 +503,15 @@ bridge_trajectories <- function(traj, model, par, method, option = 1, digits = N
                                           common_step = cs, option = option)
               },
     Meixner = levyBridge::meixner_resampling(d, theta = par, method = method, digits = digits,
-                                             common_step = cs, option = option)
+                                             common_step = cs, option = option),
+    Stable12 = levyBridge::stable12_resampling(d, theta = par, method = method, digits = digits,
+                                               common_step = cs, option = option)
   )
 }
 
 # Accroissement reconstruit nul : impossible sous ces modèles (dépassement de capacité extrême)
 check_zero_increments <- function(dx, model, method) {
-  if (any(dx == 0) && model %in% c("HGP", "InvGaus", "VG")) {
+  if (any(dx == 0) && model %in% c(increasing_models, "VG")) {
     stop(sum(dx == 0), " reconstructed increment(s) equal to 0 (below the smallest positive number): ",
          "the test cannot be computed", call. = FALSE)
   }

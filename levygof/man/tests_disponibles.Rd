@@ -9,8 +9,9 @@ tests_disponibles(model = NULL)
 \arguments{
 \item{model}{\code{NULL} (default) for all the models, or one model: \code{"HGP"}
 (gamma process), \code{"HWP"} (Wiener process), \code{"InvGaus"} (inverse Gaussian
-process), \code{"VG"} (variance-gamma process) or \code{"Meixner"} (Meixner
-process). Upper or lower case does not matter.}
+process), \code{"VG"} (variance-gamma process), \code{"Meixner"} (Meixner
+process) or \code{"Stable12"} (stable-1/2 subordinator). Upper or lower case
+does not matter.}
 }
 \value{
 With \code{model = NULL}, a named list with one vector of test names
@@ -23,7 +24,7 @@ each model.
 \section{The tests}{
 
 \strong{Common bootstrap.} For the Wiener, inverse Gaussian (all the tests
-except BG), variance-gamma and Meixner models, the tests of
+except BG), variance-gamma, Meixner and stable-1/2 models, the tests of
 a same model use the same \code{B} bootstrap samples: each sample is simulated
 and estimated once, and all the statistics are computed on it. The p-value
 of each test has the same distribution as with a bootstrap of its own; the
@@ -195,6 +196,39 @@ the same rule. The column \code{message} then says "VG fitted at its Brownian
 limit". Such data are compatible with a VG process whose \eqn{\nu} is close
 to 0: no test can tell them apart from a Wiener process, so compare also
 with the Wiener model (\code{"HWP"}).
+
+\strong{Stable-1/2 subordinator (\code{"Stable12"})}, whose increments follow the
+one-sided Levy distribution of location 0 and scale
+\eqn{\varsigma = c^2 \Delta^2}, the distribution of
+\eqn{\varsigma / Z^2} with \eqn{Z \sim \mathcal{N}(0, 1)}. With the
+maximum likelihood estimator
+\eqn{\hat\varsigma = n / \sum_j (1 / \Delta x_j)}, that is
+\code{\link[levyfit:stable12_mle]{levyfit::stable12_mle()}}, the tests use the scaled increments
+\eqn{W_j = \Delta x_j / \hat\varsigma}:
+\itemize{
+\item \code{"KS"}, \code{"CvM"}, \code{"AD"}: Kolmogorov-Smirnov, Cramer-von Mises and
+Anderson-Darling statistics with
+\eqn{F(w) = 2 (1 - \Phi(1 / \sqrt{w}))};
+\item \code{"KB"}: Kumari and Bhati (2024), ratio of two estimators of the scale.
+With \eqn{U_j = 1 / W_j}, \eqn{\mathrm{Cov}(U, \log U) = 2} under H0, and
+\deqn{KB = \sqrt{\frac{4 n}{\pi^2 - 4}}
+  \left(\frac{2 \bar U}{\mathrm{Cov}_n(U, \log U)} - 1\right).}
+The test is two-sided: H0 is rejected for the small and for the large
+values. The p-value is twice the smaller of the two one-sided bootstrap
+p-values, and \code{critical.value} is \code{NA};
+\item \code{"LM"}: Lukić and Milošević (2023), empirical Laplace transform. If
+\eqn{X}, \eqn{Y} and \eqn{Z} are independent with this distribution,
+\eqn{(X + Y) / 4} has the same distribution as \eqn{Z}. The statistic is
+\eqn{\sqrt{n}\, |R|}, with
+\deqn{R = \int_0^\infty \Big(\frac{1}{n} \sum_i e^{-t W_i}
+  - \frac{1}{n^2} \sum_{i,j} e^{-t (W_i + W_j) / 4}\Big) e^{-t}\, t^{3/2}\, dt}
+(tuning parameter 1; the authors recommend a value between 0.5 and 1).
+}
+
+These statistics do not change when the increments are multiplied by a
+constant. The parametric bootstrap therefore draws samples of scale 1, whose
+scale is estimated again. LM is a double sum over the sample: its cost
+grows as \eqn{n^2}, times \eqn{B + 1}.
 }
 
 \examples{
@@ -204,6 +238,7 @@ tests_disponibles()
 # The tests of one model (upper or lower case)
 tests_disponibles("HGP")
 tests_disponibles("meixner")
+tests_disponibles("Stable12")
 }
 \references{
 \strong{Gamma distribution}
@@ -281,6 +316,16 @@ Watson, G. S. (1961). Goodness-of-fit tests on a circle. \emph{Biometrika},
 
 Stute, W., Gonzalez Manteiga, W. and Presedo Quindimil, M. (1993).
 Bootstrap based goodness-of-fit-tests. \emph{Metrika}, 40, 243-256.
+
+\strong{One-sided Levy distribution (stable-1/2 subordinator)}
+
+Kumari, A. and Bhati, D. (2024). Goodness-of-fit test for the one-sided
+Lévy distribution. \emph{Journal of Applied Statistics}, 51(10), 1961-1975.
+(test KB)
+
+Lukić, Ž. and Milošević, B. (2023). Characterization-based approach for
+construction of goodness-of-fit test for Lévy distribution. \emph{Statistics},
+57(5), 1087-1116. (test LM)
 }
 \seealso{
 \code{\link[=gof.levy]{gof.levy()}}, \code{\link[=test_adequation]{test_adequation()}}
