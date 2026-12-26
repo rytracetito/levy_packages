@@ -4,7 +4,17 @@
 \alias{sim_nig}
 \title{Simulation of the normal inverse Gaussian process}
 \usage{
-sim_nig(t, alpha, beta, delta, mu, method = "RWA", type = NULL, n_traj = 1)
+sim_nig(
+  t,
+  alpha,
+  beta,
+  delta,
+  mu,
+  A = NULL,
+  method = "RWA",
+  type = NULL,
+  n_traj = 1
+)
 }
 \arguments{
 \item{t}{Inspection times. The times of each trajectory must start at 0 and
@@ -26,14 +36,21 @@ lighter the tails.}
 \item{beta}{Asymmetry parameter, \eqn{|\beta| < \alpha}: \eqn{\beta = 0}
 gives symmetric increments, \eqn{\beta > 0} increments skewed to the right.}
 
-\item{delta}{Scale parameter per unit of time, \eqn{\delta > 0}.}
+\item{delta}{Scale parameter per unit of time, \eqn{\delta > 0}. Not given
+when \code{A} is given (then \eqn{\delta = 1}).}
 
-\item{mu}{Location parameter per unit of time, real.}
+\item{mu}{Location parameter per unit of time (per unit of \eqn{A(t)} for the
+time-scaled process), real.}
 
-\item{method}{Simulation method: only \code{"RWA"} (random walk approximation,
-default) is available for this process. \code{"Bridge"} gives an error, because
-the package \code{levyBridge} has no bridge for this process, and \code{"Series"} is
-not currently available.}
+\item{A}{\code{NULL} (default) for the NIG process, or the time-scaling function
+\eqn{A} of the time-scaled process (defined in \link{DegradSim-package}): a
+vectorized R function of \code{t}, for instance \code{function(t) t^1.5}.}
+
+\item{method}{Simulation method, described in the section Simulation methods
+of \link{DegradSim-package}: \code{"RWA"} (random walk approximation, default) or
+\code{"Bridge"} (bridge sampling). The two give the same distribution, but
+different trajectories with the same seed. \code{"Series"} (truncated series
+representation) is not currently available and gives an error.}
 
 \item{type}{Used only with \code{method = "Series"}, to choose the series
 representation; \code{NULL} (default).}
@@ -66,7 +83,8 @@ there is no such attribute. A modification of the levels (for instance
 }
 \description{
 Simulates exactly, at given inspection times, one or several trajectories of
-a normal inverse Gaussian (NIG) process, a Levy process.
+a normal inverse Gaussian (NIG) process (a Levy process) or of a time-scaled
+NIG process, obtained with a time-scaling function \eqn{A}.
 }
 \section{Model}{
 
@@ -83,7 +101,7 @@ infinitely divisible: for independent
 \eqn{Y_2 \sim NIG(\alpha, \beta, \delta_2, \mu_2)},
 \deqn{Y_1 + Y_2 \sim NIG(\alpha, \beta, \delta_1 + \delta_2, \mu_1 + \mu_2).}
 
-The NIG process satisfies \eqn{X_0 = 0}, has independent increments, and for
+\strong{NIG process.} The process satisfies \eqn{X_0 = 0}, has independent increments, and for
 \eqn{0 \le s < t},
 \deqn{X_t - X_s \sim NIG\big(\alpha, \beta, \delta (t - s), \mu (t - s)\big).}
 Hence \eqn{E[X_t] = (\mu + \delta \beta / \gamma)\, t} and
@@ -97,6 +115,21 @@ Brownian motion and \eqn{Z} an independent inverse Gaussian process with
 \eqn{Z_t - Z_s \sim IG(\delta (t - s) / \gamma, \delta^2 (t - s)^2)}
 (mean, shape), as the variance-gamma process is a Brownian motion
 subordinated by a gamma process.
+
+Without location (\eqn{\mu = 0}), the process is also written
+\eqn{X_t = \theta S_t + \sigma W_{S_t}}, where \eqn{S} is an inverse Gaussian
+process with \eqn{S_t - S_s \sim IG(t - s, c^2 (t - s)^2)} (mean, shape). The
+parameters \eqn{(c, \theta, \sigma)} of this form correspond to
+\deqn{\alpha = \frac{\sqrt{\theta^2 + c^2 \sigma^2}}{\sigma^2}, \qquad
+  \beta = \frac{\theta}{\sigma^2}, \qquad \delta = c \sigma.}
+
+\strong{Time-scaled NIG process} (\code{A} given). With the time-scaling function
+\eqn{A} defined in \link{DegradSim-package}, \eqn{X_t = Y_{A(t)}}, where \eqn{Y}
+is the NIG process with \eqn{\delta = 1} (identifiability, see
+\link{DegradSim-package}):
+\deqn{X_t - X_s \sim NIG\big(\alpha, \beta, A(t) - A(s), \mu (A(t) - A(s))\big),}
+\eqn{E[X_t] = (\mu + \beta / \gamma)\, A(t)} and
+\eqn{Var(X_t) = \alpha^2 A(t) / \gamma^3}.
 }
 
 \section{Exact simulation}{
@@ -115,7 +148,14 @@ with \eqn{\xi_i} independent \eqn{\mathcal{N}(0, 1)}.
 Conditionally on \eqn{\Delta Z_i}, the increment is
 \eqn{\mathcal{N}(\mu \Delta t_i + \beta \Delta Z_i, \Delta Z_i)}, and its
 mixture over the IG distribution of \eqn{\Delta Z_i} is the
-\eqn{NIG(\alpha, \beta, \delta \Delta t_i, \mu \Delta t_i)} distribution.
+\eqn{NIG(\alpha, \beta, \delta \Delta t_i, \mu \Delta t_i)} distribution. For
+the time-scaled process, \eqn{\delta = 1} and \eqn{\Delta t_i} is replaced by
+\eqn{A(t_i) - A(t_{i-1})}; the increment is 0 where this difference is 0.
+
+With \code{method = "Bridge"}, the values are drawn by
+\code{\link[levyBridge:nig_bridge]{levyBridge::nig_bridge()}}: see the section Simulation methods of
+\link{DegradSim-package}. For the time-scaled process, the bridge is applied at
+the times \eqn{A(t_i)}, with \eqn{\delta = 1}.
 }
 
 \examples{
@@ -178,6 +218,35 @@ ggplot2::ggplot(data.frame(dx), ggplot2::aes(dx)) +
                           bins = 30, fill = "grey80", colour = "grey40") +
   ggplot2::stat_function(fun = dnig, colour = "red") +
   ggplot2::labs(x = "dX", y = "Density", title = "Increments of the NIG process")
+
+# 8. Time-scaled NIG process X_t = Y_{A(t)}, Y with delta = 1:
+#    concave A(t) = t^0.5 and convex A(t) = t^1.5
+x <- sim_nig(t, alpha = 2, beta = 0.5, mu = 0.2, A = function(t) t^0.5, n_traj = 10)
+x
+plot_traj(x, "Time-scaled NIG process, A(t) = t^0.5")
+x <- sim_nig(t, alpha = 2, beta = 0.5, mu = 0.2, A = function(t) t^1.5, n_traj = 10)
+plot_traj(x, "Time-scaled NIG process, A(t) = t^1.5")
+
+# 9. With A(t) = k t, the time-scaled process is the NIG process with
+#    delta = k and location k mu (here k = 1.5)
+set.seed(2)
+y1 <- sim_nig(t, alpha = 2, beta = 0.5, mu = 0.2, A = function(t) 1.5 * t)
+set.seed(2)
+y2 <- sim_nig(t, alpha = 2, beta = 0.5, delta = 1.5, mu = 1.5 * 0.2)
+all.equal(unclass(y1)[, 2], unclass(y2)[, 2])
+
+# 10. Bridge sampling: one trajectory. The printed result gives the method
+x <- sim_nig(t, alpha = 2, beta = 0.5, delta = 1, mu = 0.2, method = "Bridge")
+x
+plot_traj(x)
+
+# 11. Bridge sampling: irregular inspections, the same as above
+x <- sim_nig(plan, alpha = 2, beta = 0.5, delta = 1, mu = 0.2, method = "Bridge")
+plot_traj(x)
+
+# 12. Bridge sampling: time-scaled process with A(t) = t^1.5
+x <- sim_nig(t, alpha = 2, beta = 0.5, mu = 0.2, A = function(t) t^1.5, method = "Bridge", n_traj = 5)
+plot_traj(x, "NIG process, A(t) = t^1.5, bridge")
 }
 \references{
 Barndorff-Nielsen, O. E. (1997). Normal inverse Gaussian distributions and

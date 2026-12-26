@@ -10,10 +10,12 @@
 degradation trajectories of two families of processes:
 \enumerate{
 \item \strong{Levy processes}: gamma, Wiener, inverse Gaussian, variance-gamma,
-Meixner, normal inverse Gaussian and compound Poisson processes;
+Meixner, normal inverse Gaussian, stable-1/2, Cauchy, strictly stable and
+compound Poisson processes;
 \item \strong{time-scaled Levy processes} \eqn{X_t = Y_{A(t)}}, where \eqn{Y} is a
 Levy process and \eqn{A} a time-scaling function: time-scaled gamma,
-Wiener, inverse Gaussian, variance-gamma and Meixner processes.
+Wiener, inverse Gaussian, variance-gamma, Meixner, normal inverse
+Gaussian, stable-1/2, Cauchy and strictly stable processes.
 }
 }
 \details{
@@ -60,13 +62,18 @@ The simulation functions, with the distribution of an increment over a time
    \code{\link[=sim_vg]{sim_vg()}} \tab variance-gamma \tab \code{theta}, \code{sigma}, \code{nu} \tab \eqn{\theta G_{\Delta t} + \sigma B_{G_{\Delta t}}} \cr
    \code{\link[=sim_meixner]{sim_meixner()}} \tab Meixner \tab \code{a}, \code{b}, \code{d}, \code{m} \tab \eqn{Meixner(a, b, d \Delta t, m \Delta t)} \cr
    \code{\link[=sim_nig]{sim_nig()}} \tab NIG \tab \code{alpha}, \code{beta}, \code{delta}, \code{mu} \tab \eqn{NIG(\alpha, \beta, \delta \Delta t, \mu \Delta t)} \cr
+   \code{\link[=sim_stable12]{sim_stable12()}} \tab stable-1/2 \tab \code{c} \tab \eqn{(c \Delta t)^2 / Z^2}, \eqn{Z \sim \mathcal{N}(0, 1)} \cr
+   \code{\link[=sim_cauchy]{sim_cauchy()}} \tab Cauchy \tab \code{gamma} \tab \eqn{Cauchy(0, \gamma \Delta t)} \cr
+   \code{\link[=sim_stable]{sim_stable()}} \tab strictly stable \tab \code{alpha}, \code{beta}, \code{c} \tab \eqn{(c \Delta t)^{1/\alpha}\, S} \cr
    \code{\link[=sim_cpoisson]{sim_cpoisson()}} \tab compound Poisson \tab \code{lambda}, \code{rjump} \tab sum of \eqn{Poisson(\lambda \Delta t)} jumps \cr
 }
 
 
 For the variance-gamma process, \eqn{B} is a standard Brownian motion and
 \eqn{G} an independent gamma process with
-\eqn{G_{\Delta t} \sim \Gamma(\Delta t / \nu, 1 / \nu)} (see \code{\link[=sim_vg]{sim_vg()}}).
+\eqn{G_{\Delta t} \sim \Gamma(\Delta t / \nu, 1 / \nu)} (see \code{\link[=sim_vg]{sim_vg()}}). For the
+strictly stable process, \eqn{S} has the distribution of \eqn{X_1} when
+\eqn{c = 1} (see \code{\link[=sim_stable]{sim_stable()}}).
 }
 
 \section{Other Levy processes}{
@@ -76,13 +83,6 @@ the Poisson process, given by \code{\link[=sim_cpoisson]{sim_cpoisson()}} with j
 \itemize{
 \item the \strong{Poisson process}, increments \eqn{Poisson(\lambda \Delta t)}
 (Hoyle, 2010, section 2.11);
-\item the \strong{Cauchy process}, increments \eqn{Cauchy(0, \gamma \Delta t)}, of
-whose mean is not defined and whose second moment is infinite (Hoyle,
-2010, section 2.9);
-\item the \strong{\eqn{\alpha}-stable processes}, of infinite variance for
-\eqn{\alpha < 2}; for \eqn{\alpha < 1}, the stable subordinator is
-increasing (Samorodnitsky and Taqqu, 1994; exact simulation by Chambers,
-Mallows and Stuck, 1976);
 \item the \strong{generalized hyperbolic (GH) processes}, whose distribution at time
 1 is generalized hyperbolic (Barndorff-Nielsen, 1977); the NIG and the
 variance-gamma processes are special or limiting cases;
@@ -117,7 +117,8 @@ the conditions 1, 2, 4 and 5 above.
 
 \strong{The time-scaling function in the package.} The function \eqn{A} is
 given as the argument \code{A} of the functions \code{\link[=sim_gamma]{sim_gamma()}}, \code{\link[=sim_wiener]{sim_wiener()}},
-\code{\link[=sim_ig]{sim_ig()}}, \code{\link[=sim_vg]{sim_vg()}} and \code{\link[=sim_meixner]{sim_meixner()}}. It is a vectorized R function of \code{t}: \code{A(t)} returns one
+\code{\link[=sim_ig]{sim_ig()}}, \code{\link[=sim_vg]{sim_vg()}}, \code{\link[=sim_meixner]{sim_meixner()}}, \code{\link[=sim_nig]{sim_nig()}}, \code{\link[=sim_stable12]{sim_stable12()}},
+\code{\link[=sim_cauchy]{sim_cauchy()}} and \code{\link[=sim_stable]{sim_stable()}}. It is a vectorized R function of \code{t}: \code{A(t)} returns one
 value per time, for instance with \code{function(t) 2 * t^1.5}. Each of these
 functions checks that
 \eqn{A(0) = 0} and that \eqn{A} is finite and non-decreasing at the
@@ -132,14 +133,20 @@ the same process as keeping \eqn{A} and changing some parameters of
 becomes \eqn{(c \theta, \sqrt{c}\, \sigma, \nu / c)}. One positive
 parameter of \eqn{Y} is therefore set to 1 and contained in \eqn{A}:
 \eqn{a} for the gamma process, \eqn{\mu} for the Wiener and inverse
-Gaussian processes, \eqn{\nu} for the variance-gamma process and \eqn{d}
-for the Meixner process. With \eqn{\Delta A = A(t) - A(s)}:\tabular{lll}{
+Gaussian processes, \eqn{\nu} for the variance-gamma process, \eqn{d}
+for the Meixner process, \eqn{\delta} for the normal inverse Gaussian
+process, \eqn{\gamma} for the Cauchy process and \eqn{c} for the two stable
+processes. With \eqn{\Delta A = A(t) - A(s)}:\tabular{lll}{
    Function \tab Parameters \tab \eqn{X_t - X_s} \cr
    \code{\link[=sim_gamma]{sim_gamma()}} \tab \code{b}, \code{A} \tab \eqn{\Gamma(\Delta A, b)} \cr
    \code{\link[=sim_wiener]{sim_wiener()}} \tab \code{sigma}, \code{A} \tab \eqn{\mathcal{N}(\Delta A, \sigma^2 \Delta A)} \cr
    \code{\link[=sim_ig]{sim_ig()}} \tab \code{eta}, \code{A} \tab \eqn{IG(\Delta A, \eta \Delta A^2)} \cr
    \code{\link[=sim_vg]{sim_vg()}} \tab \code{theta}, \code{sigma}, \code{A} \tab \eqn{\theta \Delta H + \sigma B_{\Delta H}}, \eqn{\Delta H \sim \Gamma(\Delta A, 1)} \cr
    \code{\link[=sim_meixner]{sim_meixner()}} \tab \code{a}, \code{b}, \code{m}, \code{A} \tab \eqn{Meixner(a, b, \Delta A, m \Delta A)} \cr
+   \code{\link[=sim_nig]{sim_nig()}} \tab \code{alpha}, \code{beta}, \code{mu}, \code{A} \tab \eqn{NIG(\alpha, \beta, \Delta A, \mu \Delta A)} \cr
+   \code{\link[=sim_stable12]{sim_stable12()}} \tab \code{A} \tab \eqn{\Delta A^2 / Z^2}, \eqn{Z \sim \mathcal{N}(0, 1)} \cr
+   \code{\link[=sim_cauchy]{sim_cauchy()}} \tab \code{A} \tab \eqn{Cauchy(0, \Delta A)} \cr
+   \code{\link[=sim_stable]{sim_stable()}} \tab \code{alpha}, \code{beta}, \code{A} \tab \eqn{\Delta A^{1/\alpha}\, S} \cr
 }
 
 
@@ -165,7 +172,11 @@ process with parameters \eqn{\mu} and \eqn{\eta \mu^2}. With
 \eqn{A(t) = c t}, the time-scaled variance-gamma process is the
 variance-gamma process with parameters \eqn{c \theta}, \eqn{\sqrt{c}\, \sigma}
 and \eqn{\nu = 1 / c}, and the time-scaled Meixner process is the Meixner
-process with \eqn{d = c} and location \eqn{c m}.
+process with \eqn{d = c} and location \eqn{c m}. In the same way, the
+time-scaled normal inverse Gaussian process is the one with
+\eqn{\delta = c} and location \eqn{c \mu}, the time-scaled Cauchy process the
+one with \eqn{\gamma = c}, and the time-scaled stable processes are those with
+parameter \eqn{c}.
 }
 
 \section{Getting started}{
@@ -269,8 +280,8 @@ just before or just after a maintenance).
 The argument \code{method} of the \code{sim_} functions chooses among the three
 simulation methods of Kahle et al. (2016) for the Wiener process (section
 1.3) and the gamma process (section 2.5). \code{"RWA"} is available for all the
-processes, \code{"Bridge"} for the gamma, Wiener, inverse Gaussian, variance-gamma
-and Meixner processes, and \code{"Series"} is not currently available.
+processes, \code{"Bridge"} for all of them except the compound Poisson process, and
+\code{"Series"} is not currently available.
 
 \strong{Random walk approximation} (\code{method = "RWA"}, default). All the
 simulated processes have independent increments with known distributions.
@@ -295,8 +306,10 @@ inspection time is drawn first, with its distribution. The value at the middle
 of the list of inspection times is then drawn given its two known neighbours,
 with the bridge of the process, and so on in each part of the list. The bridges
 are the functions \code{\link[levyBridge:gamma_bridge]{levyBridge::gamma_bridge()}}, \code{\link[levyBridge:wiener_bridge]{levyBridge::wiener_bridge()}},
-\code{\link[levyBridge:ig_bridge]{levyBridge::ig_bridge()}}, \code{\link[levyBridge:vg_bridge]{levyBridge::vg_bridge()}} and
-\code{\link[levyBridge:meixner_bridge]{levyBridge::meixner_bridge()}}. The values at the inspection times have exactly
+\code{\link[levyBridge:ig_bridge]{levyBridge::ig_bridge()}}, \code{\link[levyBridge:vg_bridge]{levyBridge::vg_bridge()}},
+\code{\link[levyBridge:meixner_bridge]{levyBridge::meixner_bridge()}}, \code{\link[levyBridge:nig_bridge]{levyBridge::nig_bridge()}},
+\code{\link[levyBridge:stable12_bridge]{levyBridge::stable12_bridge()}}, \code{\link[levyBridge:cauchy_bridge]{levyBridge::cauchy_bridge()}} and
+\code{\link[levyBridge:stable_bridge]{levyBridge::stable_bridge()}}. The values at the inspection times have exactly
 the distribution of the process, as with \code{"RWA"}, but the same seed gives a
 different trajectory.
 
@@ -305,7 +318,7 @@ The algorithms of Kahle et al. (2016) divide each interval in half, for
 a gamma process of rate 1. This implementation is more general: taking the
 middle of the list allows any number of inspection times, the bridges include
 the drift, the volatility and the rate, and the same scheme is applied to the
-inverse Gaussian, variance-gamma and Meixner processes. For a time-scaled
+other processes. For a time-scaled
 process, the bridge is applied at the times \eqn{A(t_i)}, and the level does not
 change where \eqn{A} is constant.
 
@@ -402,6 +415,12 @@ inverse Gaussian distributions and stochastic volatility modelling.
 \emph{Scandinavian Journal of Statistics}, 24(1), 1-13.
 \doi{10.1111/1467-9469.00045}
 
+Stable-1/2 subordinator and Cauchy process: Hoyle (2010), sections 2.8 and
+2.9, below.
+
+Strictly stable processes: Sato, K. (1999). \emph{Lévy Processes and Infinitely
+Divisible Distributions}. Cambridge University Press, Cambridge.
+
 Compound Poisson process: Kahle et al. (2016), chapter 3, above.
 
 Hoyle, A. E. V. (2010). \emph{Information-Based Models for Finance and
@@ -417,10 +436,6 @@ Carr, P., Geman, H., Madan, D. B. and Yor, M. (2002). The fine structure of
 asset returns: an empirical investigation. \emph{The Journal of Business},
 75(2), 305-333. \doi{10.1086/338705}
 
-Chambers, J. M., Mallows, C. L. and Stuck, B. W. (1976). A method for
-simulating stable random variables. \emph{Journal of the American Statistical
-Association}, 71(354), 340-344.
-
 Koponen, I. (1995). Analytic approach to the problem of convergence of
 truncated Lévy flights towards the Gaussian stochastic process. \emph{Physical
 Review E}, 52, 1197-1199.
@@ -434,9 +449,6 @@ discontinuous. \emph{Journal of Financial Economics}, 3(1-2), 125-144.
 
 Rosiński, J. (2007). Tempering stable processes. \emph{Stochastic Processes and
 their Applications}, 117(6), 677-707.
-
-Samorodnitsky, G. and Taqqu, M. S. (1994). \emph{Stable Non-Gaussian Random
-Processes}. Chapman and Hall, New York.
 
 \strong{Imperfect maintenance}
 
@@ -460,6 +472,13 @@ Michael, J. R., Schucany, W. R. and Haas, R. W. (1976). Generating random
 variates using transformations with multiple roots. \emph{The American
 Statistician}, 30(2), 88-90.\cr
 \doi{10.1080/00031305.1976.10479147}
+
+Chambers, J. M., Mallows, C. L. and Stuck, B. W. (1976). A method for
+simulating stable random variables. \emph{Journal of the American Statistical
+Association}, 71(354), 340-344.
+
+Devroye, L. (1986). \emph{Non-Uniform Random Variate Generation}. Springer, New
+York.
 
 Hörmann, W. and Leydold, J. (2003). Continuous random variate generation by
 fast numerical inversion. \emph{ACM Transactions on Modeling and Computer

@@ -144,7 +144,7 @@
 #' @seealso [plot_traj()], [traj_df()], [inspection_times()], and the
 #'   simulation functions of the underlying processes: [sim_gamma()],
 #'   [sim_wiener()], [sim_ig()], [sim_vg()], [sim_meixner()], [sim_nig()],
-#'   [sim_cpoisson()].
+#'   [sim_stable12()], [sim_cauchy()], [sim_stable()], [sim_cpoisson()].
 #'
 #' @examples
 #' # 1. Wiener process, a maintenance every 5 time units, an inspection every

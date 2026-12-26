@@ -186,9 +186,11 @@ test_that("the method is checked, type only with Series", {
                       function(...) sim_wiener(tg, mu = 0.5, sigma = 1.5, ...),
                       function(...) sim_ig(tg, mu = 0.5, eta = 2, ...),
                       function(...) sim_vg(tg, theta = 0.5, sigma = 1.2, nu = 0.8, ...),
-                      function(...) sim_meixner(tg, a = 1, b = 0.3, d = 1.5, m = 0.2, ...))
-  no_bridge <- list(function(...) sim_nig(tg, alpha = 2, beta = 0.5, delta = 1, mu = 0.2, ...),
-                    function(...) sim_cpoisson(tg, lambda = 2, ...))
+                      function(...) sim_meixner(tg, a = 1, b = 0.3, d = 1.5, m = 0.2, ...),
+                      function(...) sim_nig(tg, alpha = 2, beta = 0.5, delta = 1, mu = 0.2, ...),
+                      function(...) sim_stable12(tg, c = 1, ...), function(...) sim_cauchy(tg, gamma = 1, ...),
+                      function(...) sim_stable(tg, alpha = 1.5, beta = 0.5, c = 1, ...))
+  no_bridge <- list(function(...) sim_cpoisson(tg, lambda = 2, ...))
   for (f in c(with_bridge, no_bridge)) {
     set.seed(9); x1 <- f()
     set.seed(9); x2 <- f(method = "RWA")

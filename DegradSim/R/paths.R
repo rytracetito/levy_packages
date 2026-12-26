@@ -260,7 +260,7 @@ print.DegradSim <- function(x, ...) {
   n <- if (is.matrix(x)) ncol(x) - 1 else length(x)
   cat(n, "simulated trajectory(ies) of the", attr(x, "model"), "process")
   cat(if (is.matrix(x)) ", same inspection times (matrix)\n" else ", own inspection times (list)\n")
-  cat("parameters:", paste(names(par), signif(par, 4), sep = " = ", collapse = ", "), "\n")
+  if (length(par) > 0) cat("parameters:", paste(names(par), signif(par, 4), sep = " = ", collapse = ", "), "\n")
   cat("simulation method:", attr(x, "method"), "\n")
   if (!is.null(attr(x, "A"))) cat("time-scaling function: A =", attr(x, "A"), "\n")
   if (!is.null(attr(x, "jumps"))) cat("jumps: rjump =", attr(x, "jumps"), "\n")

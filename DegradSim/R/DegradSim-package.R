@@ -3,10 +3,12 @@
 #' `DegradSim` simulates exactly, at given inspection times, one or several
 #' degradation trajectories of two families of processes:
 #' 1. **Levy processes**: gamma, Wiener, inverse Gaussian, variance-gamma,
-#'    Meixner, normal inverse Gaussian and compound Poisson processes;
+#'    Meixner, normal inverse Gaussian, stable-1/2, Cauchy, strictly stable and
+#'    compound Poisson processes;
 #' 2. **time-scaled Levy processes** \eqn{X_t = Y_{A(t)}}, where \eqn{Y} is a
 #'    Levy process and \eqn{A} a time-scaling function: time-scaled gamma,
-#'    Wiener, inverse Gaussian, variance-gamma and Meixner processes.
+#'    Wiener, inverse Gaussian, variance-gamma, Meixner, normal inverse
+#'    Gaussian, stable-1/2, Cauchy and strictly stable processes.
 #'
 #' The inspection times can be irregular and differ from one trajectory to
 #' another; [inspection_times()] builds them with a chosen pattern. The
@@ -50,24 +52,22 @@
 #' | [sim_vg()] | variance-gamma | `theta`, `sigma`, `nu` | \eqn{\theta G_{\Delta t} + \sigma B_{G_{\Delta t}}} |
 #' | [sim_meixner()] | Meixner | `a`, `b`, `d`, `m` | \eqn{Meixner(a, b, d \Delta t, m \Delta t)} |
 #' | [sim_nig()] | NIG | `alpha`, `beta`, `delta`, `mu` | \eqn{NIG(\alpha, \beta, \delta \Delta t, \mu \Delta t)} |
+#' | [sim_stable12()] | stable-1/2 | `c` | \eqn{(c \Delta t)^2 / Z^2}, \eqn{Z \sim \mathcal{N}(0, 1)} |
+#' | [sim_cauchy()] | Cauchy | `gamma` | \eqn{Cauchy(0, \gamma \Delta t)} |
+#' | [sim_stable()] | strictly stable | `alpha`, `beta`, `c` | \eqn{(c \Delta t)^{1/\alpha}\, S} |
 #' | [sim_cpoisson()] | compound Poisson | `lambda`, `rjump` | sum of \eqn{Poisson(\lambda \Delta t)} jumps |
 #'
 #' For the variance-gamma process, \eqn{B} is a standard Brownian motion and
 #' \eqn{G} an independent gamma process with
-#' \eqn{G_{\Delta t} \sim \Gamma(\Delta t / \nu, 1 / \nu)} (see [sim_vg()]).
+#' \eqn{G_{\Delta t} \sim \Gamma(\Delta t / \nu, 1 / \nu)} (see [sim_vg()]). For the
+#' strictly stable process, \eqn{S} has the distribution of \eqn{X_1} when
+#' \eqn{c = 1} (see [sim_stable()]).
 #'
 #' @section Other Levy processes:
 #' There are other Levy processes. `DegradSim` does not simulate them, except
 #' the Poisson process, given by [sim_cpoisson()] with jumps equal to 1:
 #' * the **Poisson process**, increments \eqn{Poisson(\lambda \Delta t)}
 #'   (Hoyle, 2010, section 2.11);
-#' * the **Cauchy process**, increments \eqn{Cauchy(0, \gamma \Delta t)}, of
-#'   whose mean is not defined and whose second moment is infinite (Hoyle,
-#'   2010, section 2.9);
-#' * the **\eqn{\alpha}-stable processes**, of infinite variance for
-#'   \eqn{\alpha < 2}; for \eqn{\alpha < 1}, the stable subordinator is
-#'   increasing (Samorodnitsky and Taqqu, 1994; exact simulation by Chambers,
-#'   Mallows and Stuck, 1976);
 #' * the **generalized hyperbolic (GH) processes**, whose distribution at time
 #'   1 is generalized hyperbolic (Barndorff-Nielsen, 1977); the NIG and the
 #'   variance-gamma processes are special or limiting cases;
@@ -99,7 +99,8 @@
 #'
 #' **The time-scaling function in the package.** The function \eqn{A} is
 #' given as the argument `A` of the functions [sim_gamma()], [sim_wiener()],
-#' [sim_ig()], [sim_vg()] and [sim_meixner()]. It is a vectorized R function of `t`: `A(t)` returns one
+#' [sim_ig()], [sim_vg()], [sim_meixner()], [sim_nig()], [sim_stable12()],
+#' [sim_cauchy()] and [sim_stable()]. It is a vectorized R function of `t`: `A(t)` returns one
 #' value per time, for instance with `function(t) 2 * t^1.5`. Each of these
 #' functions checks that
 #' \eqn{A(0) = 0} and that \eqn{A} is finite and non-decreasing at the
@@ -114,8 +115,10 @@
 #' becomes \eqn{(c \theta, \sqrt{c}\, \sigma, \nu / c)}. One positive
 #' parameter of \eqn{Y} is therefore set to 1 and contained in \eqn{A}:
 #' \eqn{a} for the gamma process, \eqn{\mu} for the Wiener and inverse
-#' Gaussian processes, \eqn{\nu} for the variance-gamma process and \eqn{d}
-#' for the Meixner process. With \eqn{\Delta A = A(t) - A(s)}:
+#' Gaussian processes, \eqn{\nu} for the variance-gamma process, \eqn{d}
+#' for the Meixner process, \eqn{\delta} for the normal inverse Gaussian
+#' process, \eqn{\gamma} for the Cauchy process and \eqn{c} for the two stable
+#' processes. With \eqn{\Delta A = A(t) - A(s)}:
 #'
 #' | Function | Parameters | \eqn{X_t - X_s} |
 #' |---|---|---|
@@ -124,6 +127,10 @@
 #' | [sim_ig()] | `eta`, `A` | \eqn{IG(\Delta A, \eta \Delta A^2)} |
 #' | [sim_vg()] | `theta`, `sigma`, `A` | \eqn{\theta \Delta H + \sigma B_{\Delta H}}, \eqn{\Delta H \sim \Gamma(\Delta A, 1)} |
 #' | [sim_meixner()] | `a`, `b`, `m`, `A` | \eqn{Meixner(a, b, \Delta A, m \Delta A)} |
+#' | [sim_nig()] | `alpha`, `beta`, `mu`, `A` | \eqn{NIG(\alpha, \beta, \Delta A, \mu \Delta A)} |
+#' | [sim_stable12()] | `A` | \eqn{\Delta A^2 / Z^2}, \eqn{Z \sim \mathcal{N}(0, 1)} |
+#' | [sim_cauchy()] | `A` | \eqn{Cauchy(0, \Delta A)} |
+#' | [sim_stable()] | `alpha`, `beta`, `A` | \eqn{\Delta A^{1/\alpha}\, S} |
 #'
 #' The time-scaled Wiener process is \eqn{X_t = A(t) + \sigma B_{A(t)}}, with
 #' \eqn{B} a standard Brownian motion. The time-scaled variance-gamma process
@@ -147,7 +154,11 @@
 #' \eqn{A(t) = c t}, the time-scaled variance-gamma process is the
 #' variance-gamma process with parameters \eqn{c \theta}, \eqn{\sqrt{c}\, \sigma}
 #' and \eqn{\nu = 1 / c}, and the time-scaled Meixner process is the Meixner
-#' process with \eqn{d = c} and location \eqn{c m}.
+#' process with \eqn{d = c} and location \eqn{c m}. In the same way, the
+#' time-scaled normal inverse Gaussian process is the one with
+#' \eqn{\delta = c} and location \eqn{c \mu}, the time-scaled Cauchy process the
+#' one with \eqn{\gamma = c}, and the time-scaled stable processes are those with
+#' parameter \eqn{c}.
 #'
 #' @section Getting started:
 #' A simulation always follows the same three steps.
@@ -235,8 +246,8 @@
 #' The argument `method` of the `sim_` functions chooses among the three
 #' simulation methods of Kahle et al. (2016) for the Wiener process (section
 #' 1.3) and the gamma process (section 2.5). `"RWA"` is available for all the
-#' processes, `"Bridge"` for the gamma, Wiener, inverse Gaussian, variance-gamma
-#' and Meixner processes, and `"Series"` is not currently available.
+#' processes, `"Bridge"` for all of them except the compound Poisson process, and
+#' `"Series"` is not currently available.
 #'
 #' **Random walk approximation** (`method = "RWA"`, default). All the
 #' simulated processes have independent increments with known distributions.
@@ -261,8 +272,10 @@
 #' of the list of inspection times is then drawn given its two known neighbours,
 #' with the bridge of the process, and so on in each part of the list. The bridges
 #' are the functions [levyBridge::gamma_bridge()], [levyBridge::wiener_bridge()],
-#' [levyBridge::ig_bridge()], [levyBridge::vg_bridge()] and
-#' [levyBridge::meixner_bridge()]. The values at the inspection times have exactly
+#' [levyBridge::ig_bridge()], [levyBridge::vg_bridge()],
+#' [levyBridge::meixner_bridge()], [levyBridge::nig_bridge()],
+#' [levyBridge::stable12_bridge()], [levyBridge::cauchy_bridge()] and
+#' [levyBridge::stable_bridge()]. The values at the inspection times have exactly
 #' the distribution of the process, as with `"RWA"`, but the same seed gives a
 #' different trajectory.
 #'
@@ -271,7 +284,7 @@
 #' a gamma process of rate 1. This implementation is more general: taking the
 #' middle of the list allows any number of inspection times, the bridges include
 #' the drift, the volatility and the rate, and the same scheme is applied to the
-#' inverse Gaussian, variance-gamma and Meixner processes. For a time-scaled
+#' other processes. For a time-scaled
 #' process, the bridge is applied at the times \eqn{A(t_i)}, and the level does not
 #' change where \eqn{A} is constant.
 #'
@@ -326,6 +339,12 @@
 #' *Scandinavian Journal of Statistics*, 24(1), 1-13.
 #' \doi{10.1111/1467-9469.00045}
 #'
+#' Stable-1/2 subordinator and Cauchy process: Hoyle (2010), sections 2.8 and
+#' 2.9, below.
+#'
+#' Strictly stable processes: Sato, K. (1999). *Lévy Processes and Infinitely
+#' Divisible Distributions*. Cambridge University Press, Cambridge.
+#'
 #' Compound Poisson process: Kahle et al. (2016), chapter 3, above.
 #'
 #' Hoyle, A. E. V. (2010). *Information-Based Models for Finance and
@@ -341,10 +360,6 @@
 #' asset returns: an empirical investigation. *The Journal of Business*,
 #' 75(2), 305-333. \doi{10.1086/338705}
 #'
-#' Chambers, J. M., Mallows, C. L. and Stuck, B. W. (1976). A method for
-#' simulating stable random variables. *Journal of the American Statistical
-#' Association*, 71(354), 340-344.
-#'
 #' Koponen, I. (1995). Analytic approach to the problem of convergence of
 #' truncated Lévy flights towards the Gaussian stochastic process. *Physical
 #' Review E*, 52, 1197-1199.
@@ -358,9 +373,6 @@
 #'
 #' Rosiński, J. (2007). Tempering stable processes. *Stochastic Processes and
 #' their Applications*, 117(6), 677-707.
-#'
-#' Samorodnitsky, G. and Taqqu, M. S. (1994). *Stable Non-Gaussian Random
-#' Processes*. Chapman and Hall, New York.
 #'
 #' **Imperfect maintenance**
 #'
@@ -384,6 +396,13 @@
 #' variates using transformations with multiple roots. *The American
 #' Statistician*, 30(2), 88-90.\cr
 #' \doi{10.1080/00031305.1976.10479147}
+#'
+#' Chambers, J. M., Mallows, C. L. and Stuck, B. W. (1976). A method for
+#' simulating stable random variables. *Journal of the American Statistical
+#' Association*, 71(354), 340-344.
+#'
+#' Devroye, L. (1986). *Non-Uniform Random Variate Generation*. Springer, New
+#' York.
 #'
 #' Hörmann, W. and Leydold, J. (2003). Continuous random variate generation by
 #' fast numerical inversion. *ACM Transactions on Modeling and Computer
