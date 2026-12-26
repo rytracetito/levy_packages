@@ -6,12 +6,14 @@
 #'
 #' The package has two kinds of functions, for each process:
 #' * the **bridge** functions `gamma_bridge()`, `wiener_bridge()`,
-#'   `ig_bridge()`, `vg_bridge()` and `meixner_bridge()` draw the value
+#'   `ig_bridge()`, `vg_bridge()`, `meixner_bridge()`, `nig_bridge()`,
+#'   `stable12_bridge()`, `cauchy_bridge()` and `stable_bridge()` draw the value
 #'   \eqn{X_t} of the process at one time \eqn{t}, given its levels at two
 #'   times \eqn{t_A < t < t_B};
 #' * the **resampling** functions `gamma_resampling()`, `wiener_resampling()`,
-#'   `ig_resampling()`, `vg_resampling()` and `meixner_resampling()` resample
-#'   whole trajectories onto a regular grid, by calling the bridge function at
+#'   `ig_resampling()`, `vg_resampling()`, `meixner_resampling()`,
+#'   `nig_resampling()`, `stable12_resampling()`, `cauchy_resampling()` and
+#'   `stable_resampling()` resample whole trajectories onto a regular grid, by calling the bridge function at
 #'   each grid point.
 #'
 #' All these functions take the vector \eqn{\Theta} of all the parameters of
@@ -33,6 +35,10 @@
 #' | inverse Gaussian | [ig_bridge()] | [ig_resampling()] |
 #' | variance-gamma | [vg_bridge()] | [vg_resampling()] |
 #' | Meixner | [meixner_bridge()] | [meixner_resampling()] |
+#' | NIG | [nig_bridge()] | [nig_resampling()] |
+#' | stable-1/2 | [stable12_bridge()] | [stable12_resampling()] |
+#' | Cauchy | [cauchy_bridge()] | [cauchy_resampling()] |
+#' | strictly stable | [stable_bridge()] | [stable_resampling()] |
 #'
 #' and the parameters in \eqn{\Theta} (argument `theta`) are:
 #'
@@ -43,6 +49,10 @@
 #' | inverse Gaussian | `mu`, `eta` | `eta` |
 #' | variance-gamma | `theta`, `sigma`, `nu` | all |
 #' | Meixner | `a`, `b`, `d`, `m` | `a`, `d`, `m` |
+#' | NIG | `alpha`, `beta`, `delta`, `mu` | `alpha`, `delta`, `mu` |
+#' | stable-1/2 | `c` | `c` |
+#' | Cauchy | `gamma` | `gamma` |
+#' | strictly stable | `alpha`, `beta`, `c` | all |
 #'
 #' The distribution of the bridge does not always depend on all the
 #' parameters: the parameters that it does not use are ignored by the bridge
@@ -234,6 +244,6 @@
 #' r2 <- gamma_resampling(xs, theta, method = "MultiBridge", option = 2)
 #' sapply(r2, function(d) max(d$t))
 #' plot_bridge(r2, trajectory = 1:3)
-#' @importFrom levyfit gamma_mle
+#' @importFrom levyfit gamma_mle stable_log_half
 #' @keywords package
 "_PACKAGE"

@@ -14,12 +14,14 @@ irregular inspection times, onto a regular time grid.
 The package has two kinds of functions, for each process:
 \itemize{
 \item the \strong{bridge} functions \code{gamma_bridge()}, \code{wiener_bridge()},
-\code{ig_bridge()}, \code{vg_bridge()} and \code{meixner_bridge()} draw the value
+\code{ig_bridge()}, \code{vg_bridge()}, \code{meixner_bridge()}, \code{nig_bridge()},
+\code{stable12_bridge()}, \code{cauchy_bridge()} and \code{stable_bridge()} draw the value
 \eqn{X_t} of the process at one time \eqn{t}, given its levels at two
 times \eqn{t_A < t < t_B};
 \item the \strong{resampling} functions \code{gamma_resampling()}, \code{wiener_resampling()},
-\code{ig_resampling()}, \code{vg_resampling()} and \code{meixner_resampling()} resample
-whole trajectories onto a regular grid, by calling the bridge function at
+\code{ig_resampling()}, \code{vg_resampling()}, \code{meixner_resampling()},
+\code{nig_resampling()}, \code{stable12_resampling()}, \code{cauchy_resampling()} and
+\code{stable_resampling()} resample whole trajectories onto a regular grid, by calling the bridge function at
 each grid point.
 }
 
@@ -41,6 +43,10 @@ from this distribution. The functions of each process are:\tabular{lll}{
    inverse Gaussian \tab \code{\link[=ig_bridge]{ig_bridge()}} \tab \code{\link[=ig_resampling]{ig_resampling()}} \cr
    variance-gamma \tab \code{\link[=vg_bridge]{vg_bridge()}} \tab \code{\link[=vg_resampling]{vg_resampling()}} \cr
    Meixner \tab \code{\link[=meixner_bridge]{meixner_bridge()}} \tab \code{\link[=meixner_resampling]{meixner_resampling()}} \cr
+   NIG \tab \code{\link[=nig_bridge]{nig_bridge()}} \tab \code{\link[=nig_resampling]{nig_resampling()}} \cr
+   stable-1/2 \tab \code{\link[=stable12_bridge]{stable12_bridge()}} \tab \code{\link[=stable12_resampling]{stable12_resampling()}} \cr
+   Cauchy \tab \code{\link[=cauchy_bridge]{cauchy_bridge()}} \tab \code{\link[=cauchy_resampling]{cauchy_resampling()}} \cr
+   strictly stable \tab \code{\link[=stable_bridge]{stable_bridge()}} \tab \code{\link[=stable_resampling]{stable_resampling()}} \cr
 }
 
 
@@ -51,6 +57,10 @@ and the parameters in \eqn{\Theta} (argument \code{theta}) are:\tabular{lll}{
    inverse Gaussian \tab \code{mu}, \code{eta} \tab \code{eta} \cr
    variance-gamma \tab \code{theta}, \code{sigma}, \code{nu} \tab all \cr
    Meixner \tab \code{a}, \code{b}, \code{d}, \code{m} \tab \code{a}, \code{d}, \code{m} \cr
+   NIG \tab \code{alpha}, \code{beta}, \code{delta}, \code{mu} \tab \code{alpha}, \code{delta}, \code{mu} \cr
+   stable-1/2 \tab \code{c} \tab \code{c} \cr
+   Cauchy \tab \code{gamma} \tab \code{gamma} \cr
+   strictly stable \tab \code{alpha}, \code{beta}, \code{c} \tab all \cr
 }
 
 

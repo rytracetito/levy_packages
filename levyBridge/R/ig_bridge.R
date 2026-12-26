@@ -206,17 +206,17 @@ ig_bridge <- function(t_A, x_A, t_B, x_B, t, theta, n = 1) {
 #' @export
 ig_resampling <- function(x, theta, method = "Bridge", digits = NULL, common_step = FALSE, option = 1) {
   p <- check_theta(theta, c("mu", "eta"))
-  # IG(mu s, eta s^2) par la méthode de Michael, Schucany et Haas ; petite racine = m^2 / grande racine
-  sim <- function(s) {
-    m <- p[["mu"]] * s
-    lam <- p[["eta"]] * s^2
-    q <- stats::rnorm(1)^2
-    w2 <- m + m^2 * q / (2 * lam) + m / (2 * lam) * sqrt(4 * m * lam * q + m^2 * q^2)
-    w1 <- m^2 / w2
-    if (stats::runif(1) <= m / (m + w1)) w1 else w2
-  }
+  sim <- function(s) rig_one(p[["mu"]] * s, p[["eta"]] * s^2)
   bridge_paths(x, method, ig_draw(p[["eta"]]), "inverse Gaussian", p, increasing = TRUE, digits = digits,
                common_step = common_step, option = option, sim = sim)
+}
+
+# IG(m, lam) par la méthode de Michael, Schucany et Haas ; petite racine = m^2 / grande racine
+rig_one <- function(m, lam) {
+  q <- stats::rnorm(1)^2
+  w2 <- m + m^2 * q / (2 * lam) + m / (2 * lam) * sqrt(4 * m * lam * q + m^2 * q^2)
+  w1 <- m^2 / w2
+  if (stats::runif(1) <= m / (m + w1)) w1 else w2
 }
 
 # Pont inverse gaussien (Ribeiro et Webber, 2003) : accroissements à gauche et à droite de t

@@ -6,8 +6,8 @@ Authors@R: c(
     person("Christian", "Paroissin", , "christian.paroissin@univ-pau.fr", role = "aut")
   )
 Description: Exact simulation of the bridges of Levy degradation processes
-    (gamma, Wiener, inverse Gaussian, variance-gamma and Meixner
-    processes) and resampling of trajectories observed at regular or
+    (gamma, Wiener, inverse Gaussian, variance-gamma, Meixner, normal
+    inverse Gaussian, stable-1/2, Cauchy and strictly stable processes) and resampling of trajectories observed at regular or
     irregular inspection times onto a regular time grid, following the interpolation
     algorithm of Grall-Maes (2012) <doi:10.1177/1748006X12462522>.
 License: GPL-3
