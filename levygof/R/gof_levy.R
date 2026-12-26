@@ -2,7 +2,7 @@
 #'
 #' Tests whether one or several degradation trajectories come from a given
 #' Levy process (gamma, Wiener, inverse Gaussian, variance-gamma, Meixner,
-#' stable-1/2 or Cauchy), with unknown parameters. With regular inspections the observed increments
+#' stable-1/2, Cauchy, normal inverse Gaussian or stable), with unknown parameters. With regular inspections the observed increments
 #' are tested; with irregular inspections the parameters are estimated, the
 #' trajectories are resampled on a regular grid by stochastic bridges, and
 #' the reconstructed increments are tested.
@@ -31,8 +31,10 @@
 #'   bridges and the tests.
 #' @param model `"HGP"` (gamma process), `"HWP"` (Wiener process),
 #'   `"InvGaus"` (inverse Gaussian process), `"VG"` (variance-gamma process),
-#'   `"Meixner"` (Meixner process), `"Stable12"` (stable-1/2 subordinator) or
-#'   `"Cauchy"` (Cauchy process). Upper or lower case does not matter.
+#'   `"Meixner"` (Meixner process), `"Stable12"` (stable-1/2 subordinator),
+#'   `"Cauchy"` (Cauchy process), `"NIG"` (normal inverse Gaussian process),
+#'   `"Stable"` (strictly stable process) or `"StableSub"` (stable subordinator). Upper or
+#'   lower case does not matter.
 #' @param test Names of the tests to apply; `NULL` (default) applies all the
 #'   tests of the model except the slow test BG of the inverse Gaussian
 #'   model, see [tests_disponibles()].
@@ -114,9 +116,12 @@
 #'    grid; they are tested. For the VG model, when the estimation reaches the
 #'    Brownian limit (\eqn{\nu} tends to 0, see [tests_disponibles()]), the
 #'    bridge is the Wiener bridge with the estimated drift and volatility,
-#'    and `parameters` contains `nu = 0`.
-#' 3. **Gamma, inverse Gaussian and stable-1/2 models**: these processes are
-#'    increasing. A negative or zero observed increment is impossible under
+#'    and `parameters` contains `nu = 0`. In the same way, the limits of the
+#'    NIG model are noted `c = Inf` (Wiener process) and `sigma = 0` (inverse
+#'    Gaussian process), and the Brownian limit of the stable model
+#'    `alpha = 2`: the bridge is the one of the limit process.
+#' 3. **Gamma, inverse Gaussian, stable-1/2 and stable subordinator models**:
+#'    these processes are increasing. A negative or zero observed increment is impossible under
 #'    H0, which is then rejected for sure (p-value 0), without estimation
 #'    nor bridge.
 #'
@@ -346,8 +351,22 @@
 #' # Wiener data without drift tested as a Cauchy process: H0 is rejected
 #' gof.levy(DegradSim::sim_wiener(t100, mu = 0, sigma = 1), "Cauchy", B = 100)
 #'
+#' # 10. A NIG process on irregular inspections
+#' t40 <- DegradSim::inspection_times("decreasing", n = 40, tmax = 40, digits = 1)$time
+#' ni <- DegradSim::sim_nig(t40, alpha = 1, beta = 0.5, delta = 1, mu = 0)
+#' gof.levy(ni, "NIG", B = 50)
+#'
 #' \donttest{
-#' # 10. Inverse Gaussian (mu = 1, eta = 1) and variance-gamma
+#' # 11. A strictly stable process and a stable subordinator (slower: each
+#' #     bootstrap sample needs a maximum likelihood estimation)
+#' st <- DegradSim::sim_stable(t40, alpha = 1.5, beta = 0.5, c = 1)
+#' gof.levy(st, "Stable", B = 50)
+#'
+#' su <- DegradSim::sim_stable(t40, alpha = 0.6, beta = 1, c = 1)
+#' gof.levy(su, "StableSub", B = 50)
+#' gof.levy(su, "Stable12", B = 100)
+#'
+#' # 12. Inverse Gaussian (mu = 1, eta = 1) and variance-gamma
 #' #    (theta = 0.5, sigma = 1.5, nu = 1) data on the 400 irregular times of
 #' #    example 2, tested against several models (slower)
 #' ig <- DegradSim::sim_ig(t2, mu = 1, eta = 1)
@@ -361,7 +380,7 @@
 #' gof.levy(vg, "InvGaus", B = 100)
 #' gof.levy(vg, "HWP")
 #'
-#' # 11. Meixner model (a = 1, b = 1, d = 0.5, m = 0.2), regular and irregular
+#' # 13. Meixner model (a = 1, b = 1, d = 0.5, m = 0.2), regular and irregular
 #' #    inspections; with few increments meixner_mle() may give no estimate,
 #' #    and the test then stops with a message
 #' t_reg <- DegradSim::inspection_times("regular", n = 100, tmax = 100)$time
@@ -466,16 +485,16 @@ as_data_frames <- function(traj) lapply(traj, function(d) data.frame(t = d$t, X 
 # Estimation sur les accroissements observés (exacts quand la simulation les a fournis)
 estimate_parameters <- function(traj, model, dx) {
   d <- levyfit::increments_data(unlist(dx), unlist(lapply(traj, function(tr) diff(tr$t))))
-  if (model == "VG") {
-    return(tryCatch(fit_vg(d), error = function(e) {
-      stop("estimation impossible for the model VG, the bridge cannot be built: ", conditionMessage(e), call. = FALSE)
+  with_limit <- list(VG = fit_vg, NIG = fit_nig, Stable = fit_stable, StableSub = fit_stable_sub)
+  if (model %in% names(with_limit)) {
+    return(tryCatch(with_limit[[model]](d), error = function(e) {
+      stop("estimation impossible for the model ", model, ", the bridge cannot be built: ", conditionMessage(e), call. = FALSE)
     }))
   }
   p <- suppressWarnings(switch(model,
     HGP     = levyfit::gamma_mle(d),
     HWP     = levyfit::wiener_mle(d),
     InvGaus = levyfit::ig_mle(d),
-    VG      = levyfit::vg_mle(d),
     Meixner = levyfit::meixner_mle(d),
     Stable12 = levyfit::stable12_mle(d),
     Cauchy = levyfit::cauchy_mle(d)
@@ -487,7 +506,6 @@ estimate_parameters <- function(traj, model, dx) {
     HGP     = p[c("a", "b")],
     HWP     = c(mu = p[["mu"]], sigma = sqrt(p[["sigma2"]])),
     InvGaus = p[c("mu", "eta")],
-    VG      = p[c("theta", "sigma", "nu")],
     Meixner = p[c("a", "b", "d", "m")],
     Stable12 = p["c"],
     Cauchy = p["gamma"]
@@ -500,6 +518,16 @@ bridge_trajectories <- function(traj, model, par, method, option = 1, digits = N
   d <- as_data_frames(traj)
   attr(d, "dx") <- dx
   cs <- method == "ExtBridge"
+  wiener <- function(mu, sigma) levyBridge::wiener_resampling(d, theta = c(mu = mu, sigma = sigma), method = method,
+                                                              digits = digits, common_step = cs, option = option)
+  # Lois limites du modèle : pont du processus limite
+  if (model == "NIG" && is.infinite(par[["c"]])) return(wiener(par[["theta"]], par[["sigma"]]))
+  if (model == "Stable" && par[["alpha"]] == 2) return(wiener(0, sqrt(2 * par[["c"]])))
+  if (model == "NIG" && par[["sigma"]] == 0) {
+    if (par[["theta"]] < 0) stop("all the increments are negative: change the sign of the levels", call. = FALSE)
+    model <- "InvGaus"
+    par <- c(mu = par[["theta"]], eta = par[["theta"]] * par[["c"]]^2)
+  }
   switch(model,
     HGP     = levyBridge::gamma_resampling(d, theta = par, method = method, digits = digits,
                                            common_step = cs, option = option),
@@ -509,8 +537,7 @@ bridge_trajectories <- function(traj, model, par, method, option = 1, digits = N
                                         common_step = cs, option = option),
     # nu = 0 : limite brownienne du VG, le pont est celui du Wiener
     VG      = if (par[["nu"]] == 0) {
-                levyBridge::wiener_resampling(d, theta = c(mu = par[["theta"]], sigma = par[["sigma"]]), method = method,
-                                              digits = digits, common_step = cs, option = option)
+                wiener(par[["theta"]], par[["sigma"]])
               } else {
                 levyBridge::vg_resampling(d, theta = par, method = method, digits = digits,
                                           common_step = cs, option = option)
@@ -520,13 +547,23 @@ bridge_trajectories <- function(traj, model, par, method, option = 1, digits = N
     Stable12 = levyBridge::stable12_resampling(d, theta = par, method = method, digits = digits,
                                                common_step = cs, option = option),
     Cauchy = levyBridge::cauchy_resampling(d, theta = par, method = method, digits = digits,
-                                           common_step = cs, option = option)
+                                           common_step = cs, option = option),
+    NIG = {
+      s2 <- par[["sigma"]]^2
+      theta <- c(alpha = sqrt(par[["theta"]]^2 + par[["c"]]^2 * s2) / s2, beta = par[["theta"]] / s2,
+                 delta = par[["c"]] * par[["sigma"]], mu = 0)
+      levyBridge::nig_resampling(d, theta = theta, method = method, digits = digits,
+                                 common_step = cs, option = option)
+    },
+    Stable = ,
+    StableSub = levyBridge::stable_resampling(d, theta = par, method = method, digits = digits,
+                                              common_step = cs, option = option)
   )
 }
 
 # Accroissement reconstruit nul : impossible sous ces modèles (dépassement de capacité extrême)
 check_zero_increments <- function(dx, model, method) {
-  if (any(dx == 0) && model %in% c(increasing_models, "VG")) {
+  if (any(dx == 0) && model %in% c(increasing_models, "VG", "Stable")) {
     stop(sum(dx == 0), " reconstructed increment(s) equal to 0 (below the smallest positive number): ",
          "the test cannot be computed", call. = FALSE)
   }
@@ -580,6 +617,8 @@ print.gof.levy <- function(x, ...) {
     cat("Estimated parameters of the process:", paste(names(x$parameters), signif(x$parameters, 4), sep = " = ", collapse = ", "), "\n")
     if (x$model == "VG" && x$parameters[["nu"]] == 0) {
       cat("nu = 0: the VG fit reached its Brownian limit, the bridge is a Wiener bridge\n")
+    } else if (!is.null(limit_note(x$model, x$parameters))) {
+      cat("The bridge is the one of the limit process:", limit_note(x$model, x$parameters), "\n")
     }
   }
   cat("\n")

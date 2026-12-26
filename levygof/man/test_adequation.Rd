@@ -12,8 +12,10 @@ step.}
 
 \item{model}{\code{"HGP"} (gamma process), \code{"HWP"} (Wiener process),
 \code{"InvGaus"} (inverse Gaussian process), \code{"VG"} (variance-gamma process),
-\code{"Meixner"} (Meixner process), \code{"Stable12"} (stable-1/2 subordinator) or
-\code{"Cauchy"} (Cauchy process). Upper or lower case does not matter.}
+\code{"Meixner"} (Meixner process), \code{"Stable12"} (stable-1/2 subordinator),
+\code{"Cauchy"} (Cauchy process), \code{"NIG"} (normal inverse Gaussian process),
+\code{"Stable"} (strictly stable process) or \code{"StableSub"} (stable subordinator). Upper or
+lower case does not matter.}
 
 \item{test}{Names of the tests to apply; \code{NULL} (default) applies all the
 tests of the model except the slow test BG of the inverse Gaussian
@@ -128,14 +130,25 @@ test_adequation(rlnorm(60), "Stable12", B = 100)
 test_adequation(rcauchy(100, scale = 0.5), "Cauchy", B = 100)
 test_adequation(rnorm(100), "Cauchy", B = 100)
 
+# 8. NIG process (c = 1, theta = 0.5, sigma = 1, time step 1): inverse
+#    Gaussian subordination of a Brownian motion. Then uniform increments
+x <- DegradSim::sim_nig(0:60, alpha = sqrt(1.25), beta = 0.5, delta = 1, mu = 0)
+test_adequation(diff(x[, "X1"]), "NIG", B = 50)
+test_adequation(runif(60, -1, 1), "NIG", B = 50)
+
 \donttest{
-# 8. Variance-gamma model (slower: estimation and numerical integration
+# 9. Strictly stable process, and stable subordinator (slower)
+x <- DegradSim::sim_stable(0:60, alpha = 1.5, beta = 0, c = 1)
+test_adequation(diff(x[, "X1"]), "Stable", B = 50)
+test_adequation(rgamma(60, 2), "StableSub", B = 50)
+
+# 10. Variance-gamma model (slower: estimation and numerical integration
 #    in each bootstrap replication)
 g <- rgamma(100, shape = 1, scale = 1)
 dx_vg <- 0.5 * g + 1.5 * sqrt(g) * rnorm(100)
 test_adequation(dx_vg, "VG", test = "AD", B = 30)
 
-# 9. Meixner model (a = 1, b = 1, d = 0.5, m = 0.2)
+# 11. Meixner model (a = 1, b = 1, d = 0.5, m = 0.2)
 set.seed(1)
 gen <- Runuran::pinvd.new(Runuran::udmeixner(alpha = 1, beta = 1, delta = 0.5, mu = 0.2))
 test_adequation(Runuran::ur(gen, 100), "Meixner", test = c("KS", "AD"), B = 30)
@@ -240,6 +253,24 @@ distributions}. PhD thesis, Bowling Green State University. (test Energy)
 Ebner, B., Eid, L. and Klar, B. (2024). Cauchy or not Cauchy? New
 goodness-of-fit tests for the Cauchy distribution. \emph{Statistical Papers},
 65(1), 45-78. \doi{10.1007/s00362-022-01382-0} (test EEK)
+
+\strong{Stable and normal inverse Gaussian distributions}
+
+Matsui, M. and Takemura, A. (2008). Goodness-of-fit tests for symmetric
+stable distributions: empirical characteristic function approach. \emph{Test},
+17(3), 546-566. (principle of the tests ECF)
+
+Yang, G. (2012), cited above. (test Energy)
+
+Barabesi, L., Di Noia, A., Marcheselli, M., Pisani, C. and Pratelli, L.
+(2026). Estimation and goodness-of-fit testing for non-negative random
+variables with explicit Laplace transform. \emph{Statistica Sinica}, 36(3),
+1367-1388. (test BDMPP)
+
+Meintanis, S. G. and Swanepoel, J. (2007). Bootstrap goodness-of-fit tests
+with estimated parameters based on empirical transforms. \emph{Statistics and
+Probability Letters}, 77(10), 1004-1013. \doi{10.1016/j.spl.2007.01.014}
+(test Laplace, and bootstrap of the tests ECF)
 }
 \seealso{
 \code{\link[=gof.levy]{gof.levy()}} for a trajectory or several trajectories,

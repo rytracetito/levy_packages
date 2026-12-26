@@ -8,7 +8,9 @@
 #' * variance-gamma (`"VG"`);
 #' * Meixner (`"Meixner"`);
 #' * stable-1/2 subordinator (`"Stable12"`);
-#' * Cauchy (`"Cauchy"`).
+#' * Cauchy (`"Cauchy"`);
+#' * normal inverse Gaussian (`"NIG"`);
+#' * strictly stable (`"Stable"`) and stable subordinator (`"StableSub"`).
 #'
 #' The main function is [gof.levy()].
 #'

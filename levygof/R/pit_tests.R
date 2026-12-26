@@ -146,7 +146,25 @@ families <- list(
     sim = function(n, p) {
       gen <- Runuran::pinvd.new(Runuran::udmeixner(alpha = p[["a"]], beta = p[["b"]], delta = p[["d"]], mu = p[["m"]]))
       Runuran::ur(gen, n)
-    })
+    }),
+  NIG = list(
+    fit = function(y) fit_nig(levyfit::increments_data(y)),
+    pit = pit_nig,
+    sim = rnig,
+    stats = list(ECF = nig_ECF)),
+  # Statistiques sans échelle : les échantillons simulés ont l'échelle 1
+  Stable = list(
+    fit = function(y) fit_stable(levyfit::increments_data(y)),
+    pit = function(y, p) pit_stable(y / p[["c"]]^(1 / p[["alpha"]]), p[["alpha"]], p[["beta"]]),
+    sim = function(n, p) rstable(n, p[["alpha"]], p[["beta"]]),
+    stats = list(ECF = function(y, p) stable_ECF(y / p[["c"]]^(1 / p[["alpha"]]), p[["alpha"]], p[["beta"]]),
+                 Energy = function(y, p) stable_energy(y / p[["c"]]^(1 / p[["alpha"]]), p[["alpha"]], p[["beta"]]))),
+  StableSub = list(
+    fit = function(y) fit_stable_sub(levyfit::increments_data(y)),
+    pit = function(y, p) pit_sub(laplace_scale(y, p), p[["alpha"]]),
+    sim = function(n, p) rstable(n, p[["alpha"]], 1),
+    stats = list(Laplace = function(y, p) sub_Laplace(laplace_scale(y, p), p[["alpha"]]),
+                 BDMPP = function(y, p) sub_BDMPP(sub_standardize(y))))
 )
 
 boot_pvalue <- function(T_obs, T_boot) {
@@ -263,22 +281,45 @@ boot_normal <- function(dx, tests, B, alpha) {
   }), tests)
 }
 
-# Tests KS, CvM, AD et Watson de la famille `model` (VG ou Meixner)
+# Tests bilatéraux : p-valeur double de la plus petite des deux p-valeurs unilatérales, sans valeur critique unique
+two_sided <- c("KB", "BDMPP")
+
+boot_two_sided <- function(r, T_boot) {
+  r$p.value <- min(1, 2 * r$p.value, 2 * boot_pvalue(-r$statistic, -T_boot))
+  r$cv <- NA_real_
+  r
+}
+
+# Loi limite du modèle, atteinte par l'estimation
+limit_note <- function(model, p) {
+  if (model == "VG" && p[["nu"]] == 0) return(vg_limit_note)
+  if (model == "NIG" && is.infinite(p[["c"]])) return("NIG fitted at its Wiener limit (c tends to infinity): normal distribution")
+  if (model == "NIG" && p[["sigma"]] == 0) return("NIG fitted at its inverse Gaussian limit (sigma tends to 0)")
+  if (model == "Stable" && p[["alpha"]] == 2) return("stable model fitted at its Brownian limit (alpha tends to 2): centered normal distribution")
+  NULL
+}
+
+# Tests d'une famille de `families` : fonction de répartition (KS, CvM, AD, Watson) et tests propres au modèle
 boot_pit <- function(dx, model, tests, B, alpha) {
   fam <- families[[model]]
-  st <- pit_stats[tests]
+  edf <- any(tests %in% names(pit_stats))
+  st <- lapply(stats::setNames(tests, tests), function(k) {
+    if (k %in% names(pit_stats)) function(y, p, pit) pit_stats[[k]](pit) else function(y, p, pit) fam$stats[[k]](y, p)
+  })
   par <- fam$fit(dx)
-  p0 <- fam$pit(dx, par)
-  T_obs <- obs_stats(st, function(f) f(p0))
+  p0 <- if (edf) fam$pit(dx, par)
+  T_obs <- obs_stats(st, function(f) f(dx, par, p0))
   T_boot <- boot_stats(st, B, function() {
     y <- fam$sim(length(dx), par)
-    pp <- fam$pit(y, fam$fit(y))
-    vapply(st, function(f) f(pp), 0)
+    p <- fam$fit(y)
+    pp <- if (edf) fam$pit(y, p)
+    vapply(st, function(f) f(y, p, pp), 0)
   })
-  note <- if (model == "VG" && par[["nu"]] == 0) vg_limit_note else NULL
+  note <- limit_note(model, par)
   stats::setNames(lapply(seq_along(st), function(j) {
     if (inherits(T_obs[[j]], "error")) return(T_obs[[j]])
     r <- boot_result(T_obs[[j]], T_boot[j, ], alpha)
+    if (tests[j] %in% two_sided) r <- boot_two_sided(r, T_boot[j, ])
     r$note <- note
     r
   }), tests)
@@ -342,19 +383,19 @@ boot_scale <- function(dx, model, tests, B, alpha) {
   stats::setNames(lapply(seq_along(st), function(j) {
     if (inherits(T_obs[[j]], "error")) return(T_obs[[j]])
     r <- boot_result(T_obs[[j]], T_boot[j, ], alpha)
-    if (tests[j] == "KB") {
-      r$p.value <- min(1, 2 * r$p.value, 2 * boot_pvalue(-T_obs[[j]], -T_boot[j, ]))
-      r$cv <- NA_real_
-    }
+    if (tests[j] %in% two_sided) r <- boot_two_sided(r, T_boot[j, ])
     r
   }), tests)
 }
 
+# Tests du modèle qui partagent un même bootstrap (les autres ont leur propre bootstrap)
+shared_names <- function(model) {
+  switch(model, HWP = names(normal_stats), InvGaus = names(ig_stats), HGP = character(0), catalogue[[model]])
+}
+
 # Tous les tests du modèle qui partagent un bootstrap, calculés ensemble : liste nommée par test
 shared_tests <- function(dx, model, test, alpha, B) {
-  groupe <- intersect(test, switch(model, HWP = names(normal_stats), InvGaus = names(ig_stats),
-                                   VG = names(pit_stats), Meixner = names(pit_stats),
-                                   Stable12 = names(levy_stats), Cauchy = names(cauchy_stats), character(0)))
+  groupe <- intersect(test, shared_names(model))
   if (length(groupe) == 0) return(list())
   progress_label(paste(groupe, collapse = ", "))
   r <- tryCatch(switch(model, HWP = boot_normal(dx, groupe, B, alpha), InvGaus = boot_ig(dx, groupe, B),

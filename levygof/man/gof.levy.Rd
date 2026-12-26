@@ -45,8 +45,10 @@ bridges and the tests.}
 
 \item{model}{\code{"HGP"} (gamma process), \code{"HWP"} (Wiener process),
 \code{"InvGaus"} (inverse Gaussian process), \code{"VG"} (variance-gamma process),
-\code{"Meixner"} (Meixner process), \code{"Stable12"} (stable-1/2 subordinator) or
-\code{"Cauchy"} (Cauchy process). Upper or lower case does not matter.}
+\code{"Meixner"} (Meixner process), \code{"Stable12"} (stable-1/2 subordinator),
+\code{"Cauchy"} (Cauchy process), \code{"NIG"} (normal inverse Gaussian process),
+\code{"Stable"} (strictly stable process) or \code{"StableSub"} (stable subordinator). Upper or
+lower case does not matter.}
 
 \item{test}{Names of the tests to apply; \code{NULL} (default) applies all the
 tests of the model except the slow test BG of the inverse Gaussian
@@ -128,7 +130,7 @@ trajectory) followed by the columns of \code{\link[=test_adequation]{test_adequa
 \description{
 Tests whether one or several degradation trajectories come from a given
 Levy process (gamma, Wiener, inverse Gaussian, variance-gamma, Meixner,
-stable-1/2 or Cauchy), with unknown parameters. With regular inspections the observed increments
+stable-1/2, Cauchy, normal inverse Gaussian or stable), with unknown parameters. With regular inspections the observed increments
 are tested; with irregular inspections the parameters are estimated, the
 trajectories are resampled on a regular grid by stochastic bridges, and
 the reconstructed increments are tested.
@@ -150,9 +152,12 @@ the distribution of \eqn{X_{t_{eq}}}, where \eqn{t_{eq}} is the time step of the
 grid; they are tested. For the VG model, when the estimation reaches the
 Brownian limit (\eqn{\nu} tends to 0, see \code{\link[=tests_disponibles]{tests_disponibles()}}), the
 bridge is the Wiener bridge with the estimated drift and volatility,
-and \code{parameters} contains \code{nu = 0}.
-\item \strong{Gamma, inverse Gaussian and stable-1/2 models}: these processes are
-increasing. A negative or zero observed increment is impossible under
+and \code{parameters} contains \code{nu = 0}. In the same way, the limits of the
+NIG model are noted \code{c = Inf} (Wiener process) and \code{sigma = 0} (inverse
+Gaussian process), and the Brownian limit of the stable model
+\code{alpha = 2}: the bridge is the one of the limit process.
+\item \strong{Gamma, inverse Gaussian, stable-1/2 and stable subordinator models}:
+these processes are increasing. A negative or zero observed increment is impossible under
 H0, which is then rejected for sure (p-value 0), without estimation
 nor bridge.
 }
@@ -376,8 +381,22 @@ gof.levy(ch2, "Cauchy", B = 100)
 # Wiener data without drift tested as a Cauchy process: H0 is rejected
 gof.levy(DegradSim::sim_wiener(t100, mu = 0, sigma = 1), "Cauchy", B = 100)
 
+# 10. A NIG process on irregular inspections
+t40 <- DegradSim::inspection_times("decreasing", n = 40, tmax = 40, digits = 1)$time
+ni <- DegradSim::sim_nig(t40, alpha = 1, beta = 0.5, delta = 1, mu = 0)
+gof.levy(ni, "NIG", B = 50)
+
 \donttest{
-# 10. Inverse Gaussian (mu = 1, eta = 1) and variance-gamma
+# 11. A strictly stable process and a stable subordinator (slower: each
+#     bootstrap sample needs a maximum likelihood estimation)
+st <- DegradSim::sim_stable(t40, alpha = 1.5, beta = 0.5, c = 1)
+gof.levy(st, "Stable", B = 50)
+
+su <- DegradSim::sim_stable(t40, alpha = 0.6, beta = 1, c = 1)
+gof.levy(su, "StableSub", B = 50)
+gof.levy(su, "Stable12", B = 100)
+
+# 12. Inverse Gaussian (mu = 1, eta = 1) and variance-gamma
 #    (theta = 0.5, sigma = 1.5, nu = 1) data on the 400 irregular times of
 #    example 2, tested against several models (slower)
 ig <- DegradSim::sim_ig(t2, mu = 1, eta = 1)
@@ -391,7 +410,7 @@ gof.levy(vg, "HGP", B = 100)
 gof.levy(vg, "InvGaus", B = 100)
 gof.levy(vg, "HWP")
 
-# 11. Meixner model (a = 1, b = 1, d = 0.5, m = 0.2), regular and irregular
+# 13. Meixner model (a = 1, b = 1, d = 0.5, m = 0.2), regular and irregular
 #    inspections; with few increments meixner_mle() may give no estimate,
 #    and the test then stops with a message
 t_reg <- DegradSim::inspection_times("regular", n = 100, tmax = 100)$time

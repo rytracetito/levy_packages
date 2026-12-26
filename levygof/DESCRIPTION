@@ -7,7 +7,7 @@ Authors@R: c(
   )
 Description: Goodness-of-fit tests for parametric Levy degradation processes
     (gamma, Wiener, inverse Gaussian, variance-gamma, Meixner,
-    stable-1/2 and Cauchy processes) from one or several trajectories. With regular inspections
+    stable-1/2, Cauchy, normal inverse Gaussian and stable processes) from one or several trajectories. With regular inspections
     the observed increments are tested; with irregular inspections the
     parameters are estimated by maximum likelihood (package 'levyfit'), the
     trajectories are resampled on a regular grid by stochastic bridges

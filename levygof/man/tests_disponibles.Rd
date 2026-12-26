@@ -10,8 +10,10 @@ tests_disponibles(model = NULL)
 \item{model}{\code{NULL} (default) for all the models, or one model: \code{"HGP"}
 (gamma process), \code{"HWP"} (Wiener process), \code{"InvGaus"} (inverse Gaussian
 process), \code{"VG"} (variance-gamma process), \code{"Meixner"} (Meixner
-process), \code{"Stable12"} (stable-1/2 subordinator) or \code{"Cauchy"} (Cauchy
-process). Upper or lower case does not matter.}
+process), \code{"Stable12"} (stable-1/2 subordinator), \code{"Cauchy"} (Cauchy
+process), \code{"NIG"} (normal inverse Gaussian process), \code{"Stable"} (strictly
+stable process) or \code{"StableSub"} (stable subordinator). Upper or lower case does
+not matter.}
 }
 \value{
 With \code{model = NULL}, a named list with one vector of test names
@@ -24,8 +26,8 @@ each model.
 \section{The tests}{
 
 \strong{Common bootstrap.} For the Wiener, inverse Gaussian (all the tests
-except BG), variance-gamma, Meixner, stable-1/2 and Cauchy models, the tests of
-a same model use the same \code{B} bootstrap samples: each sample is simulated
+except BG), variance-gamma, Meixner, stable-1/2, Cauchy, NIG and stable
+models, the tests of a same model use the same \code{B} bootstrap samples: each sample is simulated
 and estimated once, and all the statistics are computed on it. The p-value
 of each test has the same distribution as with a bootstrap of its own; the
 computation is much faster when several tests are applied. The tests
@@ -270,6 +272,83 @@ As for the stable-1/2 model, the statistics do not depend on the scale and
 the parametric bootstrap draws samples of scale 1, whose scale is estimated
 again. GH, Energy and EEK are double sums: their cost grows as \eqn{n^2},
 times \eqn{B + 1}.
+
+\strong{NIG process (\code{"NIG"})}, \eqn{X_t = \theta S_t + \sigma W_{S_t}}, where
+\eqn{S} is an inverse Gaussian process of parameter \eqn{c} (see
+\code{\link[levyfit:nig_mle]{levyfit::nig_mle()}}, which estimates \eqn{c}, \eqn{\theta} and
+\eqn{\sigma} by maximum likelihood).
+\itemize{
+\item \code{"KS"}, \code{"CvM"}, \code{"AD"}: the distribution function is computed by numerical
+integration of the density;
+\item \code{"ECF"}: distance between the empirical characteristic function
+\eqn{\varphi_n} of the increments \eqn{W_j}, centered and scaled by the
+mean and the standard deviation of the fitted NIG distribution, and the
+characteristic function \eqn{\varphi} of this distribution,
+\deqn{ECF = n \int_{-\infty}^{\infty} \big|\varphi_n(t) - \varphi(t)\big|^2 e^{-|t|}\, dt.}
+This is the principle of the test of Matsui and Takemura (2008) for the
+stable distributions, applied here to the NIG distribution. No article
+studies this extension.
+}
+
+The normal distribution (\eqn{c \to \infty}) and the inverse Gaussian
+distribution (\eqn{\sigma \to 0}) are limits of the NIG distribution. When
+the likelihood increases towards one of them, the fitted distribution is this
+limit, the column \code{message} says it, and the bridge is the one of the limit
+process. Wiener or inverse Gaussian data are thus compatible with the NIG
+model. More generally the NIG distribution is very flexible: the tests have
+little power against some other distributions, such as the gamma distribution
+of shape 2 or the Laplace distribution.
+
+\strong{Strictly stable process (\code{"Stable"})}, with the parameters \eqn{\alpha},
+\eqn{\beta} and \eqn{c} of \code{\link[levyfit:stable_mle]{levyfit::stable_mle()}}, estimated by maximum
+likelihood. The tests use the increments \eqn{W_j} divided by
+\eqn{(c \Delta)^{1 / \alpha}}, whose characteristic function is
+\eqn{\varphi(t) = \exp(-|t|^\alpha (1 - i \beta \tan(\pi \alpha / 2)\, \mathrm{sgn}(t)))}.
+\itemize{
+\item \code{"KS"}, \code{"CvM"}, \code{"AD"}: the distribution function is computed by numerical
+inversion of the characteristic function;
+\item \code{"ECF"}: Matsui and Takemura (2008), extended here to
+\eqn{\beta \ne 0}, which the article does not study,
+\deqn{ECF = n \int_{-\infty}^{\infty} \big|\varphi_n(t) - \varphi(t)\big|^2 e^{-2.5 |t|}\, dt.}
+With the larger parameter 5, the test loses its power against light tails;
+\item \code{"Energy"}: Yang (2012), energy distance. With \eqn{X} and \eqn{X'}
+independent of the fitted distribution and \eqn{s = \alpha / 3}, the
+exponent recommended by the author,
+\deqn{Energy = n \Big(\frac{2}{n} \sum_j E|W_j - X|^s - E|X - X'|^s
+  - \frac{1}{n^2} \sum_{j,k} |W_j - W_k|^s\Big).}
+}
+
+When the likelihood increases towards \eqn{\alpha = 2}, the fitted
+distribution is the centered normal distribution, limit of the model: Wiener
+data without drift are compatible with the stable model.
+
+\strong{Stable subordinator (\code{"StableSub"})}: strictly stable process with
+\eqn{\alpha < 1} and \eqn{\beta = 1}, which is increasing. The parameters
+are estimated by \code{\link[levyfit:stable_mle]{levyfit::stable_mle()}} with \code{subordinator = TRUE}. The
+tests use the increments \eqn{W_j} multiplied by
+\eqn{(\cos(\pi \alpha / 2) / (c \Delta))^{1 / \alpha}}, whose Laplace
+transform is \eqn{e^{-u^\alpha}}.
+\itemize{
+\item \code{"KS"}, \code{"CvM"}, \code{"AD"}: the distribution function is computed as an
+integral over an angle;
+\item \code{"Laplace"}: distance between the empirical Laplace transform \eqn{L_n} of
+the \eqn{W_j} and the theoretical one, a statistic of the form studied by
+Meintanis and Swanepoel (2007),
+\deqn{Laplace = n \int_0^{\infty} \big(L_n(u) - e^{-u^\alpha}\big)^2 e^{-0.2 u}\, du;}
+\item \code{"BDMPP"}: Barabesi, Di Noia, Marcheselli, Pisani and Pratelli (2026).
+With \eqn{A} such that the mean of \eqn{e^{-A \Delta X_j}} is \eqn{e^{-1}},
+\eqn{Y_j = A \Delta X_j} and \eqn{m_r} the mean of \eqn{Y_j^r e^{-Y_j}},
+\deqn{BDMPP = \frac{\sqrt{n}\, (m_2 - m_1)}{s},}
+where \eqn{s} is the empirical standard deviation of the
+\eqn{e^{-Y_j} \big((m_3 - 2 m_2) / m_1 + Y_j (1 - Y_j)\big)}. The test is
+two-sided, as KB: \code{critical.value} is \code{NA}.
+}
+
+The stable models are slow: the maximum likelihood estimation is done again on
+each bootstrap sample. For \eqn{n = 100} and \code{B = 200}, count about 2
+minutes for the stable process, 1 to 6 minutes for the stable subordinator
+(the slowest when \eqn{\alpha} is close to 1) and a few seconds for the NIG
+process.
 }
 
 \examples{
@@ -281,6 +360,8 @@ tests_disponibles("HGP")
 tests_disponibles("meixner")
 tests_disponibles("Stable12")
 tests_disponibles("Cauchy")
+tests_disponibles("NIG")
+tests_disponibles("StableSub")
 }
 \references{
 \strong{Gamma distribution}
@@ -381,6 +462,24 @@ distributions}. PhD thesis, Bowling Green State University. (test Energy)
 Ebner, B., Eid, L. and Klar, B. (2024). Cauchy or not Cauchy? New
 goodness-of-fit tests for the Cauchy distribution. \emph{Statistical Papers},
 65(1), 45-78. \doi{10.1007/s00362-022-01382-0} (test EEK)
+
+\strong{Stable and normal inverse Gaussian distributions}
+
+Matsui, M. and Takemura, A. (2008). Goodness-of-fit tests for symmetric
+stable distributions: empirical characteristic function approach. \emph{Test},
+17(3), 546-566. (principle of the tests ECF)
+
+Yang, G. (2012), cited above. (test Energy)
+
+Barabesi, L., Di Noia, A., Marcheselli, M., Pisani, C. and Pratelli, L.
+(2026). Estimation and goodness-of-fit testing for non-negative random
+variables with explicit Laplace transform. \emph{Statistica Sinica}, 36(3),
+1367-1388. (test BDMPP)
+
+Meintanis, S. G. and Swanepoel, J. (2007). Bootstrap goodness-of-fit tests
+with estimated parameters based on empirical transforms. \emph{Statistics and
+Probability Letters}, 77(10), 1004-1013. \doi{10.1016/j.spl.2007.01.014}
+(test Laplace, and bootstrap of the tests ECF)
 }
 \seealso{
 \code{\link[=gof.levy]{gof.levy()}}, \code{\link[=test_adequation]{test_adequation()}}

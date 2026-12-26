@@ -10,8 +10,10 @@
 #'   step.
 #' @param model `"HGP"` (gamma process), `"HWP"` (Wiener process),
 #'   `"InvGaus"` (inverse Gaussian process), `"VG"` (variance-gamma process),
-#'   `"Meixner"` (Meixner process), `"Stable12"` (stable-1/2 subordinator) or
-#'   `"Cauchy"` (Cauchy process). Upper or lower case does not matter.
+#'   `"Meixner"` (Meixner process), `"Stable12"` (stable-1/2 subordinator),
+#'   `"Cauchy"` (Cauchy process), `"NIG"` (normal inverse Gaussian process),
+#'   `"Stable"` (strictly stable process) or `"StableSub"` (stable subordinator). Upper or
+#'   lower case does not matter.
 #' @param test Names of the tests to apply; `NULL` (default) applies all the
 #'   tests of the model except the slow test BG of the inverse Gaussian
 #'   model, see [tests_disponibles()].
@@ -117,14 +119,25 @@
 #' test_adequation(rcauchy(100, scale = 0.5), "Cauchy", B = 100)
 #' test_adequation(rnorm(100), "Cauchy", B = 100)
 #'
+#' # 8. NIG process (c = 1, theta = 0.5, sigma = 1, time step 1): inverse
+#' #    Gaussian subordination of a Brownian motion. Then uniform increments
+#' x <- DegradSim::sim_nig(0:60, alpha = sqrt(1.25), beta = 0.5, delta = 1, mu = 0)
+#' test_adequation(diff(x[, "X1"]), "NIG", B = 50)
+#' test_adequation(runif(60, -1, 1), "NIG", B = 50)
+#'
 #' \donttest{
-#' # 8. Variance-gamma model (slower: estimation and numerical integration
+#' # 9. Strictly stable process, and stable subordinator (slower)
+#' x <- DegradSim::sim_stable(0:60, alpha = 1.5, beta = 0, c = 1)
+#' test_adequation(diff(x[, "X1"]), "Stable", B = 50)
+#' test_adequation(rgamma(60, 2), "StableSub", B = 50)
+#'
+#' # 10. Variance-gamma model (slower: estimation and numerical integration
 #' #    in each bootstrap replication)
 #' g <- rgamma(100, shape = 1, scale = 1)
 #' dx_vg <- 0.5 * g + 1.5 * sqrt(g) * rnorm(100)
 #' test_adequation(dx_vg, "VG", test = "AD", B = 30)
 #'
-#' # 9. Meixner model (a = 1, b = 1, d = 0.5, m = 0.2)
+#' # 11. Meixner model (a = 1, b = 1, d = 0.5, m = 0.2)
 #' set.seed(1)
 #' gen <- Runuran::pinvd.new(Runuran::udmeixner(alpha = 1, beta = 1, delta = 0.5, mu = 0.2))
 #' test_adequation(Runuran::ur(gen, 100), "Meixner", test = c("KS", "AD"), B = 30)
@@ -230,9 +243,7 @@ progress_tick <- function() {
 
 # nombre de pas d'une batterie de tests : B pour le bootstrap commun, B par test à bootstrap propre, 1 pour BG
 progress_units <- function(model, test, B) {
-  shared <- intersect(test, switch(model, HWP = names(normal_stats), InvGaus = names(ig_stats),
-                                   VG = names(pit_stats), Meixner = names(pit_stats),
-                                   Stable12 = names(levy_stats), Cauchy = names(cauchy_stats), character(0)))
+  shared <- intersect(test, shared_names(model))
   own <- setdiff(test, shared)
   (if (length(shared)) B else 0) + sum(ifelse(own == "BG", 1, B))
 }
