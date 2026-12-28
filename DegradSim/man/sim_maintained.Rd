@@ -100,8 +100,8 @@ With \eqn{\rho = 0} the maintenance has no effect (\eqn{Y = X}, "as bad as
 old"); with \eqn{\rho = 1} the degradation accumulated since the previous
 maintenance is entirely removed.
 
-\strong{ARDinf effect} (\code{effect = "ARDinf"}; Mercier and Castro, 2019; Bautista
-et al., 2026). Each maintenance removes a proportion \eqn{\rho \in [0, 1]}
+\strong{ARDinf effect} (\code{effect = "ARDinf"}; Bautista et al., 2026).
+Each maintenance removes a proportion \eqn{\rho \in [0, 1]}
 of the \strong{whole} degradation, accumulated since time 0:
 \deqn{Y_{\tau_j^+} = (1 - \rho)\, Y_{\tau_j^-},}
 and between two maintenances the system degrades again according to

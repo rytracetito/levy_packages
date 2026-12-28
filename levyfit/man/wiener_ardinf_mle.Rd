@@ -51,7 +51,7 @@ The underlying process is the Wiener process \eqn{X_t = \mu t + \sigma B_t}
 (see \code{\link[=wiener_mle]{wiener_mle()}}). Maintenance actions are instantaneous and take place at
 the times \eqn{0 < \tau_1 < \dots < \tau_k}. Each maintenance removes the
 proportion \eqn{\rho} of the whole degradation accumulated since time 0
-(Mercier and Castro, 2019; Bautista et al., 2026, section 2):
+(Bautista et al., 2026, section 2):
 \deqn{Y_{\tau_j^+} = (1 - \rho)\, Y_{\tau_j^-},}
 and between two maintenances the degradation \eqn{Y} of the maintained system
 increases as \eqn{X}. The trajectories simulated by
@@ -200,10 +200,6 @@ Parameter estimation in an ARD\eqn{_\infty} Wiener degradation and
 maintenance model under different observation schemes. \emph{Proceedings of the
 Institution of Mechanical Engineers, Part O: Journal of Risk and
 Reliability}, 240(1), 261-277. \doi{10.1177/1748006X251348825}
-
-Mercier, S. and Castro, I. T. (2019). Stochastic comparisons of imperfect
-maintenance models for a gamma deteriorating system. \emph{European Journal of
-Operational Research}, 273(1), 237-248. \doi{10.1016/j.ejor.2018.06.020}
 }
 \seealso{
 \code{\link[=wiener_ard1_mle]{wiener_ard1_mle()}} for the ARD1 maintenance, \code{\link[=wiener_mle]{wiener_mle()}} for

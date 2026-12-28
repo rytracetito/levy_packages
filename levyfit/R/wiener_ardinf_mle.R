@@ -12,7 +12,7 @@
 #' (see [wiener_mle()]). Maintenance actions are instantaneous and take place at
 #' the times \eqn{0 < \tau_1 < \dots < \tau_k}. Each maintenance removes the
 #' proportion \eqn{\rho} of the whole degradation accumulated since time 0
-#' (Mercier and Castro, 2019; Bautista et al., 2026, section 2):
+#' (Bautista et al., 2026, section 2):
 #' \deqn{Y_{\tau_j^+} = (1 - \rho)\, Y_{\tau_j^-},}
 #' and between two maintenances the degradation \eqn{Y} of the maintained system
 #' increases as \eqn{X}. The trajectories simulated by
@@ -131,10 +131,6 @@
 #' maintenance model under different observation schemes. *Proceedings of the
 #' Institution of Mechanical Engineers, Part O: Journal of Risk and
 #' Reliability*, 240(1), 261-277. \doi{10.1177/1748006X251348825}
-#'
-#' Mercier, S. and Castro, I. T. (2019). Stochastic comparisons of imperfect
-#' maintenance models for a gamma deteriorating system. *European Journal of
-#' Operational Research*, 273(1), 237-248. \doi{10.1016/j.ejor.2018.06.020}
 #'
 #' @seealso [wiener_ard1_mle()] for the ARD1 maintenance, [wiener_mle()] for
 #'   the Wiener process without maintenance.
