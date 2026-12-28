@@ -211,7 +211,7 @@ stable_logd <- function(z, alpha, beta) {
   other <- abs(z) < 0.01 | abs(z) > 100
   if (alpha > 1.9 || (abs(beta) > 0.95 && !(abs(beta) == 1 && alpha < 1))) other[] <- TRUE
   l <- numeric(length(z))
-  l[!other] <- log(stable_pdf(z[!other], c(alpha, beta, 1, 0), parametrization = 1L))
+  if (!all(other)) l[!other] <- log(stable_pdf(z[!other], c(alpha, beta, 1, 0), parametrization = 1L))
   other <- other | !is.finite(l) | l < -30
   right <- other & z > 0
   left <- other & z < 0
