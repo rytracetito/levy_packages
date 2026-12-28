@@ -244,5 +244,6 @@
 #' @keywords package
 "_PACKAGE"
 
+#' @importFrom libstable4u stable_pdf
 #' @importFrom stats dcauchy dgamma dnorm integrate nlminb optim optimHess optimize qchisq qnorm runif sd uniroot
 NULL
