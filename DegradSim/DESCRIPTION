@@ -13,7 +13,8 @@ Description: Exact simulation, at given inspection times, of one or several
     Gaussian, variance-gamma, Meixner, normal inverse Gaussian, stable-1/2,
     Cauchy or strictly stable process (Kahle, Mercier and Paroissin, 2016,
     ISBN:978-1-84821-888-8; Cha and Mercier, 2019,
-    <doi:10.1017/apr.2019.21>); inspection times with a chosen pattern,
+    <doi:10.1017/apr.2019.21>); degradation of a system with
+    imperfect maintenance, of constant or random effect; inspection times with a chosen pattern,
     plotting of the trajectories and extraction of the simulated data.
 License: GPL-3
 URL: https://github.com/rytracetito/levy_packages/tree/main/DegradSim, https://github.com/rytracetito/levy_packages

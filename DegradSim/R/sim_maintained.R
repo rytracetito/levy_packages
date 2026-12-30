@@ -141,7 +141,8 @@
 #' Maintenance: Modeling, Inference and Decision Making*. PhD thesis,
 #' Université Grenoble Alpes.
 #'
-#' @seealso [plot_traj()], [traj_df()], [inspection_times()], and the
+#' @seealso [sim_random_maintenance()] for maintenance actions of random
+#'   effect, [plot_traj()], [traj_df()], [inspection_times()], and the
 #'   simulation functions of the underlying processes: [sim_gamma()],
 #'   [sim_wiener()], [sim_ig()], [sim_vg()], [sim_meixner()], [sim_nig()],
 #'   [sim_stable12()], [sim_cauchy()], [sim_stable()], [sim_cpoisson()].

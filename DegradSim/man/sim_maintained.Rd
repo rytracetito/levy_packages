@@ -294,7 +294,8 @@ Maintenance: Modeling, Inference and Decision Making}. PhD thesis,
 Université Grenoble Alpes.
 }
 \seealso{
-\code{\link[=plot_traj]{plot_traj()}}, \code{\link[=traj_df]{traj_df()}}, \code{\link[=inspection_times]{inspection_times()}}, and the
+\code{\link[=sim_random_maintenance]{sim_random_maintenance()}} for maintenance actions of random
+effect, \code{\link[=plot_traj]{plot_traj()}}, \code{\link[=traj_df]{traj_df()}}, \code{\link[=inspection_times]{inspection_times()}}, and the
 simulation functions of the underlying processes: \code{\link[=sim_gamma]{sim_gamma()}},
 \code{\link[=sim_wiener]{sim_wiener()}}, \code{\link[=sim_ig]{sim_ig()}}, \code{\link[=sim_vg]{sim_vg()}}, \code{\link[=sim_meixner]{sim_meixner()}}, \code{\link[=sim_nig]{sim_nig()}},
 \code{\link[=sim_stable12]{sim_stable12()}}, \code{\link[=sim_cauchy]{sim_cauchy()}}, \code{\link[=sim_stable]{sim_stable()}}, \code{\link[=sim_cpoisson]{sim_cpoisson()}}.

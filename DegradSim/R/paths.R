@@ -117,8 +117,9 @@ as_path_list <- function(x) {
 #'   * `id`: number of the trajectory (1, 2, ...);
 #'   * `t`: inspection time;
 #'   * `X`: simulated degradation level at time `t`;
-#'   * for a maintained system ([sim_maintained()]), `position`: `"inspection"`,
-#'     `"before"` or `"after"` a maintenance;
+#'   * for a maintained system ([sim_maintained()] or
+#'     [sim_random_maintenance()]), `position`: `"inspection"`, `"before"` or
+#'     `"after"` a maintenance (and `"final"` for [sim_random_maintenance()]);
 #'   * with `increments = TRUE`, also `dt`, the time elapsed since the previous
 #'     inspection, and `dX`, the increment of the level since the previous
 #'     inspection (`NA` at the first inspection, `t = 0`, of each trajectory).
@@ -168,21 +169,22 @@ traj_df <- function(x, increments = FALSE) {
 #' Draws the trajectories simulated by a `sim_` function with `ggplot2`: one
 #' grey line per trajectory, with a point at each inspection.
 #'
-#' For a maintained system ([sim_maintained()]), the plot also shows:
+#' For a maintained system ([sim_maintained()] or [sim_random_maintenance()]),
+#' the plot also shows:
 #' * the maintenance times, as vertical dotted lines;
 #' * the simulated trajectory of the maintained system, with its jump at each
 #'   maintenance, even when the observation scheme does not observe the level
 #'   just before or just after the maintenance;
 #' * the observed points, coloured by position: inspection, just before or
-#'   just after a maintenance;
+#'   just after a maintenance, and final level for [sim_random_maintenance()];
 #' * with `underlying = TRUE`, the underlying process (the same system without
 #'   maintenance), as grey dashed lines.
 #'
 #' @param x Result of a simulation function of the package, for instance
-#'   [sim_gamma()] or [sim_maintained()].
+#'   [sim_gamma()], [sim_maintained()] or [sim_random_maintenance()].
 #' @param title Title of the plot, a character string; by default the name of
 #'   the process, for instance `"gamma process"`, followed for a maintained
-#'   system by the effect of the maintenance and \eqn{\rho}.
+#'   system by the effect of the maintenance and its parameters.
 #' @param underlying For a maintained system only: `TRUE` to add the underlying
 #'   process; `FALSE` (default) otherwise.
 #'
@@ -211,12 +213,19 @@ traj_df <- function(x, increments = FALSE) {
 #' y <- sim_maintained(t, tau = c(30, 60, 90), rho = 0.6, sim = sim_wiener,
 #'                     mu = 1.5, sigma = 2, n_traj = 3)
 #' plot_traj(y, underlying = TRUE)
+#'
+#' # Maintenances of random effect (see sim_random_maintenance)
+#' y <- sim_random_maintenance(t, tau = c(30, 60, 90), under = "wiener",
+#'                             theta = c(mu = 1.5, sigma = 2),
+#'                             effect = "beta", theta_U = c(a = 2, b = 3))
+#' plot_traj(y)
 #' @export
 plot_traj <- function(x, title = NULL, underlying = FALSE) {
   m <- attr(x, "maintenance")
   if (is.null(title)) {
     title <- paste(attr(x, "model"), "process")
-    if (!is.null(m)) title <- paste0(title, ", ", m$effect, " maintenance (rho = ", m$rho, ")")
+    if (!is.null(m$rho)) title <- paste0(title, ", ", m$effect, " maintenance (rho = ", m$rho, ")")
+    if (!is.null(m$U)) title <- paste0(title, ", random maintenance, ", effect_label(m))
   }
   d <- traj_df(x)
   if (is.null(m)) {
@@ -228,7 +237,9 @@ plot_traj <- function(x, title = NULL, underlying = FALSE) {
              ggplot2::theme_minimal())
   }
   u <- attr(x, "underlying")
-  y <- do.call(rbind, lapply(seq_along(u), function(k) cbind(id = k, maintained_levels(u[[k]], m$tau, m$rho, m$effect))))
+  y <- do.call(rbind, lapply(seq_along(u), function(k) {
+    cbind(id = k, if (is.null(m$U)) maintained_levels(u[[k]], m$tau, m$rho, m$effect) else random_levels(u[[k]], m$tau, m$U[[k]]))
+  }))
   p <- ggplot2::ggplot(mapping = ggplot2::aes(x = t, y = X, group = id)) +
     ggplot2::geom_vline(xintercept = m$tau, linetype = "dotted", colour = "grey60")
   if (underlying) {
@@ -246,10 +257,11 @@ plot_traj <- function(x, title = NULL, underlying = FALSE) {
              ggplot2::labs(title = title, subtitle = "Observed: the jumps only (in red)", x = "Time", y = "Degradation") +
              ggplot2::theme_minimal())
   }
+  positions <- c(inspection = "black", before = "#D55E00", after = "#0072B2")
+  if (!is.null(m$U)) positions <- c(positions, final = "#009E73")
   p + ggplot2::geom_path(data = y, colour = "grey40") +
     ggplot2::geom_point(data = d, ggplot2::aes(colour = position), size = 1.2) +
-    ggplot2::scale_colour_manual(values = c(inspection = "black", before = "#D55E00", after = "#0072B2"),
-                                 breaks = c("inspection", "before", "after"), name = "Observation") +
+    ggplot2::scale_colour_manual(values = positions, breaks = names(positions), name = "Observation") +
     ggplot2::labs(title = title, x = "Time", y = "Degradation") +
     ggplot2::theme_minimal()
 }
@@ -266,7 +278,8 @@ print.DegradSim <- function(x, ...) {
   if (!is.null(attr(x, "jumps"))) cat("jumps: rjump =", attr(x, "jumps"), "\n")
   m <- attr(x, "maintenance")
   if (!is.null(m)) {
-    cat("maintenance: ", m$effect, ", rho = ", m$rho, ", observation scheme \"", m$scheme, "\"\n", sep = "")
+    cat("maintenance: ", if (is.null(m$U)) paste0(m$effect, ", rho = ", m$rho) else paste("random effect,", effect_label(m)),
+        ", observation scheme \"", m$scheme, "\"\n", sep = "")
     cat("maintenance times:", signif(m$tau, 4), "\n")
   }
   cat("\n")

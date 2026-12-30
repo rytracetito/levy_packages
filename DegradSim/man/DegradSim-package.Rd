@@ -237,6 +237,9 @@ Other functions:
 \itemize{
 \item \code{\link[=sim_maintained]{sim_maintained()}}: degradation of a system with imperfect maintenance
 actions (see the section Imperfect maintenance);
+\item \code{\link[=sim_random_maintenance]{sim_random_maintenance()}}: the same with maintenance actions of random
+effect, and \code{\link[=observe_scheme]{observe_scheme()}} to change the observation scheme (see the
+section Maintenance of random effect);
 \item \code{\link[=inspection_times]{inspection_times()}}: inspection times following a chosen pattern
 (regular, with increasing or decreasing gaps, or alternating between frequent and
 rare inspections);
@@ -273,6 +276,27 @@ inspection and maintenance times, then transformed into \eqn{Y}: the
 simulation is exact. \code{\link[=plot_traj]{plot_traj()}} draws the maintenance times and the
 jumps, and \code{\link[=traj_df]{traj_df()}} gives the position of each observation (inspection,
 just before or just after a maintenance).
+}
+
+\section{Maintenance of random effect}{
+
+With \code{\link[=sim_random_maintenance]{sim_random_maintenance()}}, the efficiency is not the same at each
+maintenance: the \eqn{j}-th maintenance multiplies the level by a random
+factor \eqn{U_j} with values in \eqn{[0, 1]},
+\deqn{Y_{\tau_j^+} = U_j \, Y_{\tau_j^-}.}
+\enumerate{
+\item choose the inspection times \code{t} and the maintenance times \code{tau};
+\item choose the underlying process with \code{under} (\code{"wiener"}, \code{"gamma"},
+\code{"ig"}, \code{"vg"} or \code{"meixner"}) and its parameters \code{theta};
+\item choose the distribution of the factors with \code{effect} and its parameters
+\code{theta_U}. It must take its values in \eqn{[0, 1]}: beta, Kumaraswamy,
+uniform, triangular, truncated normal, logit-normal, or a unit
+distribution built from a positive random variable, whose distribution is
+given by \code{law_X};
+\item choose the observed levels among seven schemes, \code{"a"} to \code{"g"}.
+}
+
+\code{\link[=observe_scheme]{observe_scheme()}} gives the same trajectories in another scheme.
 }
 
 \section{Simulation methods}{
@@ -372,6 +396,13 @@ plot_traj(x_bridge, "Gamma process, method Bridge")
 y <- sim_maintained(plan, tau = c(25, 50, 75), rho = 0.5, sim = sim_gamma, a = 2, b = 3)
 y
 plot_traj(y, underlying = TRUE)
+
+# 8. Maintenances of random effect at the same times
+y <- sim_random_maintenance(plan, tau = c(25, 50, 75), under = "gamma", theta = c(a = 2, b = 3),
+                            effect = "beta", theta_U = c(a = 2, b = 3))
+y
+plot_traj(y)
+plot_traj(observe_scheme(y, "a"))
 }
 \references{
 \strong{Levy processes and time-scaled Levy processes}

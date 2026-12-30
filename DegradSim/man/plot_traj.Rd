@@ -8,11 +8,11 @@ plot_traj(x, title = NULL, underlying = FALSE)
 }
 \arguments{
 \item{x}{Result of a simulation function of the package, for instance
-\code{\link[=sim_gamma]{sim_gamma()}} or \code{\link[=sim_maintained]{sim_maintained()}}.}
+\code{\link[=sim_gamma]{sim_gamma()}}, \code{\link[=sim_maintained]{sim_maintained()}} or \code{\link[=sim_random_maintenance]{sim_random_maintenance()}}.}
 
 \item{title}{Title of the plot, a character string; by default the name of
 the process, for instance \code{"gamma process"}, followed for a maintained
-system by the effect of the maintenance and \eqn{\rho}.}
+system by the effect of the maintenance and its parameters.}
 
 \item{underlying}{For a maintained system only: \code{TRUE} to add the underlying
 process; \code{FALSE} (default) otherwise.}
@@ -28,14 +28,15 @@ Draws the trajectories simulated by a \code{sim_} function with \code{ggplot2}: 
 grey line per trajectory, with a point at each inspection.
 }
 \details{
-For a maintained system (\code{\link[=sim_maintained]{sim_maintained()}}), the plot also shows:
+For a maintained system (\code{\link[=sim_maintained]{sim_maintained()}} or \code{\link[=sim_random_maintenance]{sim_random_maintenance()}}),
+the plot also shows:
 \itemize{
 \item the maintenance times, as vertical dotted lines;
 \item the simulated trajectory of the maintained system, with its jump at each
 maintenance, even when the observation scheme does not observe the level
 just before or just after the maintenance;
 \item the observed points, coloured by position: inspection, just before or
-just after a maintenance;
+just after a maintenance, and final level for \code{\link[=sim_random_maintenance]{sim_random_maintenance()}};
 \item with \code{underlying = TRUE}, the underlying process (the same system without
 maintenance), as grey dashed lines.
 }
@@ -58,6 +59,12 @@ plot_traj(x) +
 y <- sim_maintained(t, tau = c(30, 60, 90), rho = 0.6, sim = sim_wiener,
                     mu = 1.5, sigma = 2, n_traj = 3)
 plot_traj(y, underlying = TRUE)
+
+# Maintenances of random effect (see sim_random_maintenance)
+y <- sim_random_maintenance(t, tau = c(30, 60, 90), under = "wiener",
+                            theta = c(mu = 1.5, sigma = 2),
+                            effect = "beta", theta_U = c(a = 2, b = 3))
+plot_traj(y)
 }
 \seealso{
 \code{\link[=traj_df]{traj_df()}}

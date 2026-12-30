@@ -19,8 +19,9 @@ A data frame with one row per inspection and the columns:
 \item \code{id}: number of the trajectory (1, 2, ...);
 \item \code{t}: inspection time;
 \item \code{X}: simulated degradation level at time \code{t};
-\item for a maintained system (\code{\link[=sim_maintained]{sim_maintained()}}), \code{position}: \code{"inspection"},
-\code{"before"} or \code{"after"} a maintenance;
+\item for a maintained system (\code{\link[=sim_maintained]{sim_maintained()}} or
+\code{\link[=sim_random_maintenance]{sim_random_maintenance()}}), \code{position}: \code{"inspection"}, \code{"before"} or
+\code{"after"} a maintenance (and \code{"final"} for \code{\link[=sim_random_maintenance]{sim_random_maintenance()}});
 \item with \code{increments = TRUE}, also \code{dt}, the time elapsed since the previous
 inspection, and \code{dX}, the increment of the level since the previous
 inspection (\code{NA} at the first inspection, \code{t = 0}, of each trajectory).
